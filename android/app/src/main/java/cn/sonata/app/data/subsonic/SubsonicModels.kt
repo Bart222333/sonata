@@ -137,7 +137,11 @@ data class SSSong(
     @Serializable(with = LenientInt::class) val duration: Int? = null,
     @SerialName("coverArt") val coverArt: SS? = null,
     @Serializable(with = LenientInt::class) val playCount: Int? = null,
-    @Serializable(with = LenientString::class) val starred: String? = null
+    @Serializable(with = LenientString::class) val starred: String? = null,
+    val suffix: SS? = null,
+    @Serializable(with = LenientInt::class) val bitRate: Int? = null,
+    @Serializable(with = LenientInt::class) val bitDepth: Int? = null,
+    @Serializable(with = LenientInt::class) val samplingRate: Int? = null
 )
 
 @Serializable
@@ -162,10 +166,15 @@ data class Playlist(
 data class Song(
     val id: String, val title: String, val album: String?, val artist: String?,
     val albumArtist: String?, val track: Int?, val year: String?, val duration: Int?,
-    val coverArtId: String?, val isStarred: Boolean = false
+    val coverArtId: String?, val isStarred: Boolean = false,
+    val suffix: String? = null, val bitRate: Int? = null,
+    val bitDepth: Int? = null, val samplingRate: Int? = null
 )
 
 fun SSAlbum.toDomain() = Album(id, name, artist, coverArt, songCount, duration, year, artistId, !starred.isNullOrBlank())
 fun SSArtist.toDomain() = Artist(id, name, coverArt, albumCount)
 fun SSPlaylist.toDomain() = Playlist(id, name, songCount, duration, coverArt)
-fun SSSong.toDomain() = Song(id, title, album, artist, albumArtist, track, year, duration, coverArt, !starred.isNullOrBlank())
+fun SSSong.toDomain() = Song(
+    id, title, album, artist, albumArtist, track, year, duration, coverArt,
+    !starred.isNullOrBlank(), suffix, bitRate, bitDepth, samplingRate
+)

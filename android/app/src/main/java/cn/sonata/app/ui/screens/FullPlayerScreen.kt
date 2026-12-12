@@ -14,6 +14,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -51,17 +53,29 @@ fun FullPlayerScreen(onDismiss: () -> Unit) {
         var showQueue by remember { mutableStateOf(false) }
         var showAddPlaylist by remember { mutableStateOf(false) }
 
+        Box(Modifier.fillMaxWidth()) {
+        // 沉浸式模糊封面背景 + 暗色渐变遮罩（Android 12+ 生效模糊，低版本退化为淡封面）
+        CoverArt(
+            coverArtId = song.coverArtId,
+            contentDescription = null,
+            modifier = Modifier
+                .matchParentSize()
+                .blur(56.dp)
+                .alpha(0.55f)
+        )
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.background.copy(alpha = 0.35f),
+                        MaterialTheme.colorScheme.background.copy(alpha = 0.92f)
+                    )
+                )
+            )
+        )
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surfaceContainerHigh,
-                            MaterialTheme.colorScheme.background
-                        )
-                    )
-                )
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 40.dp, top = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -81,7 +95,11 @@ fun FullPlayerScreen(onDismiss: () -> Unit) {
                             contentAlignment = Alignment.Center
                         ) { CircularProgressIndicator() }
                         lyrics.lines.isNotEmpty() || lyrics.plainText != null ->
-                            LyricsView(lyrics, currentMs = state.positionMs, modifier = Modifier.fillMaxWidth())
+                            LyricsView(
+                                lyrics, currentMs = state.positionMs,
+                                onSeek = { PlayerCoordinator.seekTo(it.toLong()) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         else -> Box(
                             Modifier.fillMaxWidth().aspectRatio(1f),
                             contentAlignment = Alignment.Center
@@ -111,6 +129,18 @@ fun FullPlayerScreen(onDismiss: () -> Unit) {
                     Text(song.artist ?: song.albumArtist ?: "", fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    val badge = qualityBadge(song)
+                    if (badge != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            badge, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier
+                                .clip(MaterialTheme.shapes.small)
+                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
                 }
                 IconButton(onClick = { PlayerCoordinator.toggleStarCurrent() }) {
                     Icon(
@@ -259,11 +289,29 @@ fun FullPlayerScreen(onDismiss: () -> Unit) {
                 }
             )
         }
+        }
     }
 }
 
 @Composable
-private fun LyricsView(lyrics: LyricsState, currentMs: Long, modifier: Modifier = Modifier) {
+private fun qualityBadge(song: cn.sonata.app.data.subsonic.Song): String? {
+    val parts = mutableListOf<String>()
+    song.suffix?.takeIf { it.isNotBlank() }?.let { parts += it.uppercase() }
+    if (song.bitDepth != null && song.bitDepth > 0 && song.samplingRate != null && song.samplingRate > 0) {
+        parts += "${song.bitDepth}bit/${song.samplingRate / 1000.0}kHz"
+    } else if (song.bitRate != null && song.bitRate > 0) {
+        parts += "${song.bitRate}kbps"
+    }
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+}
+
+@Composable
+private fun LyricsView(
+    lyrics: LyricsState,
+    currentMs: Long,
+    onSeek: (Int) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     if (lyrics.loading) {
         CircularProgressIndicator()
         return
@@ -305,7 +353,10 @@ private fun LyricsView(lyrics: LyricsState, currentMs: Long, modifier: Modifier 
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 color = alpha,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).padding(horizontal = 8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { if (line.timeMs > 0 || lines.size > 1) onSeek(line.timeMs) }
+                    .padding(vertical = 8.dp).padding(horizontal = 8.dp)
             )
         }
     }
