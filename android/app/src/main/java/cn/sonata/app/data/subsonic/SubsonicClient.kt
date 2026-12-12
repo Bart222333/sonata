@@ -77,7 +77,11 @@ class SubsonicClient(
 
     private fun buildUrl(path: String, params: Map<String, String>): String {
         val builder = "$normalizedBase/rest/$path".toHttpUrl().newBuilder()
+        val salt = tokenSalt()
+        val token = md5Hex(password + salt)
         builder.addQueryParameter("u", username)
+        builder.addQueryParameter("t", token)
+        builder.addQueryParameter("s", salt)
         builder.addQueryParameter("v", API_VERSION)
         builder.addQueryParameter("c", CLIENT_NAME)
         builder.addQueryParameter("f", "json")
@@ -85,14 +89,9 @@ class SubsonicClient(
         return builder.build().toString()
     }
 
-    /** Stream URL with token auth (t/s params) — usable directly by ExoPlayer. */
-    fun streamUrl(songId: String, suffix: String = "mp3"): String {
-        val salt = tokenSalt()
-        val token = md5Hex(password + salt)
-        return buildUrl("stream.view", mapOf(
-            "id" to songId, "t" to token, "s" to salt, "format" to suffix
-        ))
-    }
+    /** Stream URL with token auth (t/s params) — raw original audio stream. */
+    fun streamUrl(songId: String): String =
+        buildUrl("stream.view", mapOf("id" to songId))
 
     /** Authenticated OkHttp client for loading cover art via Coil. */
     fun authedHttpClient(): OkHttpClient = client.newBuilder()
@@ -140,6 +139,13 @@ class SubsonicClient(
         return album to songs
     }
 
+    suspend fun getRandomSongs(size: Int = 50): List<Song> {
+        val obj = request("getRandomSongs.view", mapOf("size" to size.toString()))
+        return (obj["randomSongs"]?.jsonObject?.get("song") as? JsonArray)
+            ?.map { json.decodeFromJsonElement(SSSong.serializer(), it).toDomain() }
+            ?: emptyList()
+    }
+
     suspend fun search3(query: String): SSSearchResult {
         val obj = request("search3.view", mapOf(
             "query" to query, "artistCount" to "20", "albumCount" to "20", "songCount" to "50"
@@ -153,27 +159,31 @@ class SubsonicClient(
             artist?.let { put("artist", it) }
             put("title", title)
         })
-        return obj["lyrics"]?.jsonObject?.get("lyrics")?.jsonPrimitive?.content
+        val lyricsObj = obj["lyrics"]?.jsonObject ?: return null
+        return (lyricsObj["value"] ?: lyricsObj["lyrics"])?.jsonPrimitive?.content
     }
 
     /**
-     * Navidrome returns structured LRC-ish lyrics via getLyricsBySongId.view.
-     * Falls back to plain getLyrics.view. Returns text lines, each optionally
-     * prefixed with "<ms>\t" for timing.
+     * OpenSubsonic / Navidrome returns structured lyrics via getLyricsBySongId.view
+     * under lyricsList.structuredLyrics[].line[]. Falls back to plain getLyrics.view.
      */
     suspend fun getLyricsForSong(songId: String, artist: String?, title: String): String? {
-        return try {
+        val structured = runCatching {
             val obj = request("getLyricsBySongId.view", mapOf("id" to songId))
-            obj["lyricsList"]?.jsonObject?.let { list ->
-                (list["lyrics"] as? JsonArray)?.mapNotNull { line ->
-                    val o = line.jsonObject
-                    val start = o["start"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
-                    val value = o["value"]?.jsonPrimitive?.content ?: return@mapNotNull null
-                    "$start\t$value"
-                }?.joinToString("\n")
-            }
-        } catch (e: Exception) {
-            getLyrics(artist, title)
-        }
+            val listObj = obj["lyricsList"]?.jsonObject
+            // OpenSubsonic standard: structuredLyrics[0].line[]
+            val structuredArr = listObj?.get("structuredLyrics") as? JsonArray
+            val firstStructured = structuredArr?.firstOrNull()?.jsonObject
+            val linesArr = (firstStructured?.get("line") as? JsonArray)
+                ?: (listObj?.get("lyrics") as? JsonArray)
+            linesArr?.mapNotNull { line ->
+                val o = line.jsonObject
+                val start = o["start"]?.jsonPrimitive?.content?.toIntOrNull()
+                val value = o["value"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                if (start != null) "$start\t$value" else value
+            }?.joinToString("\n")?.takeIf { it.isNotBlank() }
+        }.getOrNull()
+
+        return structured ?: runCatching { getLyrics(artist, title) }.getOrNull()
     }
 }

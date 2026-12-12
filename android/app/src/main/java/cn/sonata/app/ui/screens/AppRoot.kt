@@ -73,11 +73,11 @@ fun AppRoot() {
 
     Scaffold(
         bottomBar = {
-            if (showBottomBar) {
-                Column {
-                    if (hasQueue) {
-                        MiniPlayer(onExpand = { showPlayer = true })
-                    }
+            Column {
+                if (hasQueue) {
+                    MiniPlayer(onExpand = { showPlayer = true })
+                }
+                if (showBottomBar) {
                     NavigationBar {
                         NavigationBarItem(
                             selected = currentRoute == Dest.Home.route,
@@ -111,6 +111,7 @@ fun AppRoot() {
                 HomeScreen(
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
                     onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
+                    onOpenPlayer = { showPlayer = true },
                     onDisconnect = {
                         navController.popBackStack(Dest.Home.route, inclusive = false)
                         connected = false
@@ -126,7 +127,8 @@ fun AppRoot() {
             composable(Dest.Search.route) {
                 SearchScreen(
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
-                    onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) }
+                    onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
+                    onOpenPlayer = { showPlayer = true }
                 )
             }
             composable(Dest.AlbumDetail.route) { entry ->
@@ -134,7 +136,8 @@ fun AppRoot() {
                 AlbumDetailScreen(
                     albumId = albumId,
                     onBack = { navController.popBackStack() },
-                    onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) }
+                    onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
+                    onOpenPlayer = { showPlayer = true }
                 )
             }
             composable(Dest.ArtistDetail.route) { entry ->

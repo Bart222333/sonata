@@ -130,7 +130,8 @@ private fun AddServerSheet(onDismiss: () -> Unit, onSaved: () -> Unit) {
                 label = { Text("服务器名称（可选）") }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = url, onValueChange = { url = it },
-                label = { Text("服务器地址，如 https://music.example.com") },
+                label = { Text("服务器地址") },
+                placeholder = { Text("https://music.example.com") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
             Spacer(Modifier.height(8.dp))

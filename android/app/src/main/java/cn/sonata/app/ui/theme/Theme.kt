@@ -9,35 +9,35 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Musiver-inspired palette: deep near-black backgrounds with a vivid accent.
-val Green40 = Color(0xFF1DB954)
-val Green80 = Color(0xFF4AE68A)
-val Green90 = Color(0xFF7CF2AE)
+// 低饱和森林绿主题：深炭黑底配合克制的森林绿点缀
+val ForestGreen = Color(0xFF4E9A7E)
+val ForestGreenLight = Color(0xFFA8DEC9)
+val ForestContainer = Color(0xFF214438)
 
-val SurfaceDark = Color(0xFF121212)
-val SurfaceContainerDark = Color(0xFF1E1E1E)
-val SurfaceHighDark = Color(0xFF262626)
-val OutlineDark = Color(0xFF3A3A3A)
+val SurfaceDark = Color(0xFF121715)
+val SurfaceContainerDark = Color(0xFF1A221F)
+val SurfaceHighDark = Color(0xFF222D29)
+val OutlineDark = Color(0xFF32423C)
 
 val SurfaceLight = Color(0xFFF7F7F7)
 val SurfaceContainerLight = Color(0xFFFFFFFF)
 val SurfaceHighLight = Color(0xFFECECEC)
 
 private val DarkColors = darkColorScheme(
-    primary = Green80,
-    onPrimary = Color(0xFF00391A),
-    primaryContainer = Color(0xFF00522B),
-    onPrimaryContainer = Green90,
-    secondary = Color(0xFFB8CDBD),
+    primary = ForestGreen,
+    onPrimary = Color.White,
+    primaryContainer = ForestContainer,
+    onPrimaryContainer = ForestGreenLight,
+    secondary = Color(0xFF9EB0A8),
     surface = SurfaceDark,
-    onSurface = Color(0xFFE6E6E6),
+    onSurface = Color(0xFFE4EAE7),
     surfaceVariant = SurfaceContainerDark,
-    onSurfaceVariant = Color(0xFFB5B5B5),
+    onSurfaceVariant = Color(0xFF9EB0A8),
     surfaceContainer = SurfaceContainerDark,
     surfaceContainerHigh = SurfaceHighDark,
     outline = OutlineDark,
-    background = Color(0xFF0E0E0E),
-    onBackground = Color(0xFFE6E6E6),
+    background = Color(0xFF0D1110),
+    onBackground = Color(0xFFE4EAE7),
     error = Color(0xFFCF6679)
 )
 

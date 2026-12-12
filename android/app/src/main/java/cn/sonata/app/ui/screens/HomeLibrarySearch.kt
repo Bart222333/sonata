@@ -11,8 +11,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,9 +33,11 @@ import cn.sonata.app.ui.player.PlayerCoordinator
 fun HomeScreen(
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
+    onOpenPlayer: () -> Unit = {},
     onDisconnect: () -> Unit
 ) {
     val client = ServerSession.client
+    val scope = rememberCoroutineScope()
     var showSettings by remember { mutableStateOf(false) }
     var recentlyAdded by remember { mutableStateOf<List<Album>?>(null) }
     var mostPlayed by remember { mutableStateOf<List<Album>>(emptyList()) }
@@ -84,6 +88,24 @@ fun HomeScreen(
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = {
+                    if (client == null) return@Button
+                    scope.launch {
+                        val songs = runCatching { client.getRandomSongs(50) }.getOrDefault(emptyList())
+                        if (songs.isNotEmpty()) {
+                            PlayerCoordinator.playSongs(songs)
+                            onOpenPlayer()
+                        }
+                    }
+                },
+                modifier = Modifier.padding(horizontal = 16.dp)
+            ) {
+                Icon(Icons.Filled.Shuffle, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("全部随机播放")
+            }
         }
         if (recentList.isNotEmpty()) {
             item { SectionHeader("最近添加", Modifier.padding(top = 12.dp)) }
@@ -139,10 +161,18 @@ fun LibraryScreen(onAlbumClick: (String) -> Unit, onArtistClick: (String) -> Uni
     var albums by remember { mutableStateOf<List<Album>?>(null) }
     var artists by remember { mutableStateOf<List<Artist>?>(null) }
 
+    var error by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(client) {
         if (client == null) return@LaunchedEffect
-        albums = runCatching { client.getAlbumList("alphabeticalByAlbum", 500) }.getOrNull()
-        artists = runCatching { client.getIndexes() }.getOrNull()
+        error = null
+        runCatching { client.getAlbumList("alphabeticalByName", 500) }
+            .onSuccess { albums = it }
+            .onFailure {
+                error = it.message ?: "加载专辑失败"
+                albums = emptyList()
+            }
+        artists = runCatching { client.getIndexes() }.getOrDefault(emptyList())
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -155,6 +185,8 @@ fun LibraryScreen(onAlbumClick: (String) -> Unit, onArtistClick: (String) -> Uni
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
+            tab == 0 && error != null && albums.isNullOrEmpty() ->
+                EmptyState("加载失败：${error}")
             tab == 0 -> {
                 val list = albums ?: emptyList()
                 if (list.isEmpty()) EmptyState("没有专辑")
@@ -186,7 +218,11 @@ internal fun LazyVerticalGridCompat(albums: List<Album>, onAlbumClick: (String) 
 }
 
 @Composable
-fun SearchScreen(onAlbumClick: (String) -> Unit, onArtistClick: (String) -> Unit) {
+fun SearchScreen(
+    onAlbumClick: (String) -> Unit,
+    onArtistClick: (String) -> Unit,
+    onOpenPlayer: () -> Unit = {}
+) {
     val client = ServerSession.client
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<cn.sonata.app.data.subsonic.SSSearchResult?>(null) }
@@ -221,6 +257,7 @@ fun SearchScreen(onAlbumClick: (String) -> Unit, onArtistClick: (String) -> Unit
                         items(songs) { song ->
                             SongRow(song, onClick = {
                                 PlayerCoordinator.playSongs(songs, songs.indexOf(song))
+                                onOpenPlayer()
                             })
                         }
                     }

@@ -149,7 +149,7 @@ struct LibraryView: View {
 
     private func load() async {
         guard let client = store.client else { return }
-        async let a = try? client.getAlbumList(type: "alphabeticalByAlbum", size: 500)
+        async let a = try? client.getAlbumList(type: "alphabeticalByName", size: 500)
         async let b = try? client.getIndexes()
         albums = await a ?? []
         artists = await b ?? []
@@ -368,7 +368,7 @@ struct ArtistDetailView: View {
 
     private func load() async {
         guard let client = store.client else { return }
-        let all = (try? await client.getAlbumList(type: "alphabeticalByAlbum", size: 1000)) ?? []
+        let all = (try? await client.getAlbumList(type: "alphabeticalByName", size: 1000)) ?? []
         albums = all.filter { $0.artistId == artist.id || $0.artist == artist.name }
     }
 }

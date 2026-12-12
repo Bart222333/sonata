@@ -115,7 +115,7 @@ data class SSSearchResult(
 data class SSSong(
     val id: SS = "",
     val parent: SS? = null,
-    val isDir: SS? = null,
+    @Serializable(with = LenientString::class) val isDir: String? = null,
     val title: SS = "",
     val album: SS? = null,
     val artist: SS? = null,
@@ -126,7 +126,7 @@ data class SSSong(
     @Serializable(with = LenientInt::class) val duration: Int? = null,
     @SerialName("coverArt") val coverArt: SS? = null,
     @Serializable(with = LenientInt::class) val playCount: Int? = null,
-    val starred: SS? = null
+    @Serializable(with = LenientString::class) val starred: String? = null
 )
 
 @Serializable

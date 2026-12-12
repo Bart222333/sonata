@@ -1,5 +1,6 @@
 package cn.sonata.app.ui.player
 
+import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -63,14 +64,17 @@ object PlayerCoordinator {
             while (true) {
                 val p = player
                 if (p != null) {
+                    val newIndex = if (p.currentMediaItemIndex >= 0) p.currentMediaItemIndex else _state.value.currentIndex
+                    val indexChanged = newIndex != _state.value.currentIndex
                     _state.value = _state.value.copy(
                         isPlaying = p.isPlaying,
                         positionMs = p.currentPosition.coerceAtLeast(0),
                         durationMs = p.duration.coerceAtLeast(0),
-                        currentIndex = if (p.currentMediaItemIndex >= 0) p.currentMediaItemIndex else _state.value.currentIndex,
+                        currentIndex = newIndex,
                         shuffle = p.shuffleModeEnabled,
                         repeatMode = p.repeatMode
                     )
+                    if (indexChanged) loadLyricsForCurrent()
                     updateActiveLyricLine()
                 }
                 delay(250)
@@ -92,6 +96,9 @@ object PlayerCoordinator {
                         .setTitle(song.title)
                         .setArtist(song.artist ?: song.albumArtist ?: "")
                         .setAlbumTitle(song.album ?: "")
+                        .apply {
+                            song.coverArtId?.let { setArtworkUri(Uri.parse(client.coverArtUrl(it, 500))) }
+                        }
                         .build()
                 )
                 .build()

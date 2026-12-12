@@ -27,8 +27,12 @@ actor SubsonicClient {
         comps.host = baseURL.host
         comps.port = baseURL.port
         comps.path = baseURL.path + "/rest/" + path
+        let salt = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12))
+        let token = md5Hex(password + salt)
         var query = [
             URLQueryItem(name: "u", value: username),
+            URLQueryItem(name: "t", value: token),
+            URLQueryItem(name: "s", value: salt),
             URLQueryItem(name: "v", value: Self.apiVersion),
             URLQueryItem(name: "c", value: Self.clientName),
             URLQueryItem(name: "f", value: "json"),
@@ -97,19 +101,11 @@ actor SubsonicClient {
     }
 
     nonisolated func streamURL(songId: String) -> URL {
-        let salt = UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12)
-        let token = md5Hex(password + salt)
-        return buildURL(path: "stream.view", params: [
-            "id": songId, "t": String(token), "s": String(salt), "format": "mp3",
-        ])
+        buildURL(path: "stream.view", params: ["id": songId])
     }
 
     nonisolated func coverArtURL(coverId: String, size: Int = 500) -> URL {
-        let salt = UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12)
-        let token = md5Hex(password + salt)
-        return buildURL(path: "coverArt.view", params: [
-            "id": coverId, "t": String(token), "s": String(salt), "size": String(size),
-        ])
+        buildURL(path: "coverArt.view", params: ["id": coverId, "size": String(size)])
     }
 
     // MARK: - API

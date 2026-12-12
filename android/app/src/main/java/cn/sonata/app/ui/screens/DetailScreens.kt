@@ -26,7 +26,12 @@ import cn.sonata.app.ui.player.PlayerCoordinator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlbumDetailScreen(albumId: String, onBack: () -> Unit, onArtistClick: (String) -> Unit) {
+fun AlbumDetailScreen(
+    albumId: String,
+    onBack: () -> Unit,
+    onArtistClick: (String) -> Unit,
+    onOpenPlayer: () -> Unit = {}
+) {
     val client = ServerSession.client
     var data by remember { mutableStateOf<Pair<Album, List<Song>>?>(null) }
 
@@ -85,7 +90,12 @@ fun AlbumDetailScreen(albumId: String, onBack: () -> Unit, onArtistClick: (Strin
                 }
                 Spacer(Modifier.height(16.dp))
                 Row {
-                    Button(onClick = { if (songs.isNotEmpty()) PlayerCoordinator.playSongs(songs) }) {
+                    Button(onClick = {
+                        if (songs.isNotEmpty()) {
+                            PlayerCoordinator.playSongs(songs)
+                            onOpenPlayer()
+                        }
+                    }) {
                         Icon(Icons.Filled.PlayArrow, null)
                         Spacer(Modifier.width(6.dp))
                         Text("播放")
@@ -94,6 +104,7 @@ fun AlbumDetailScreen(albumId: String, onBack: () -> Unit, onArtistClick: (Strin
                     OutlinedButton(onClick = {
                         if (songs.isNotEmpty()) {
                             PlayerCoordinator.playSongs(songs.shuffled())
+                            onOpenPlayer()
                         }
                     }) {
                         Icon(Icons.Filled.Shuffle, null)
@@ -104,7 +115,10 @@ fun AlbumDetailScreen(albumId: String, onBack: () -> Unit, onArtistClick: (Strin
             }
         }
         itemsIndexed(songs) { index, song ->
-            SongRow(song, onClick = { PlayerCoordinator.playSongs(songs, index) }, index = index)
+            SongRow(song, onClick = {
+                PlayerCoordinator.playSongs(songs, index)
+                onOpenPlayer()
+            }, index = index)
         }
     }
 }
@@ -118,12 +132,14 @@ fun ArtistDetailScreen(artistId: String, onBack: () -> Unit, onAlbumClick: (Stri
     var artistName by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(artistId) {
-        val all = runCatching { client?.getAlbumList("alphabeticalByAlbum", 1000) }.getOrNull()
+        val all = runCatching { client?.getAlbumList("alphabeticalByName", 1000) }.getOrNull()
         if (all != null) {
             // Navidrome album ids often encode the artist; match by artist name via indexes.
             val artists = runCatching { client?.getIndexes() }.getOrNull()
             artistName = artists?.find { it.id == artistId }?.name
             albums = all.filter { it.artistId == artistId || (artistName != null && it.artist == artistName) }
+        } else {
+            albums = emptyList()
         }
     }
 

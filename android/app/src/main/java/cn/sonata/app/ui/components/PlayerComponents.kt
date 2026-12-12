@@ -12,6 +12,8 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +40,9 @@ fun CoverArt(
 ) {
     val context = LocalContext.current
     val client = ServerSession.client
-    val url = coverArtId?.let { client?.coverArtUrl(it, 500) }
+    val url = androidx.compose.runtime.remember(coverArtId, client) {
+        coverArtId?.let { client?.coverArtUrl(it, 500) }
+    }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(rounded.dp))
@@ -46,15 +50,30 @@ fun CoverArt(
         contentAlignment = Alignment.Center
     ) {
         if (url != null) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(url)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = contentDescription,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            var loadFailed by androidx.compose.runtime.remember(url) { androidx.compose.runtime.mutableStateOf(false) }
+            if (loadFailed) {
+                Icon(
+                    Icons.Filled.LibraryMusic, null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
+            } else {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(url)
+                        .memoryCacheKey("cover_$coverArtId")
+                        .diskCacheKey("cover_$coverArtId")
+                        .crossfade(true)
+                        .listener(onError = { _, result ->
+                            android.util.Log.e("SonataCover", "Load failed ($coverArtId): ${result.throwable}", result.throwable)
+                            loadFailed = true
+                        })
+                        .build(),
+                    contentDescription = contentDescription,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         } else {
             Icon(
                 Icons.Filled.LibraryMusic, null,

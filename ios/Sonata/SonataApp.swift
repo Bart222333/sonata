@@ -11,7 +11,7 @@ struct SonataApp: App {
                 .environmentObject(store)
                 .environmentObject(playback)
                 .preferredColorScheme(.dark)
-                .tint(Color(red: 0.29, green: 0.90, blue: 0.54))
+                .tint(.sonataAccent)
         }
     }
 }
@@ -19,11 +19,12 @@ struct SonataApp: App {
 // MARK: - Theme
 
 extension Color {
-    static let sonataBackground = Color(red: 0.055, green: 0.055, blue: 0.055)
-    static let sonataSurface = Color(red: 0.12, green: 0.12, blue: 0.12)
-    static let sonataSurfaceHigh = Color(red: 0.15, green: 0.15, blue: 0.15)
-    static let sonataAccent = Color(red: 0.29, green: 0.90, blue: 0.54)
-    static let sonataTextSecondary = Color(white: 0.71)
+    // 低饱和森林绿主题：深炭黑底 (#0D1110) + 森林绿 (#4E9A7E)
+    static let sonataBackground = Color(red: 0.051, green: 0.067, blue: 0.063)
+    static let sonataSurface = Color(red: 0.102, green: 0.133, blue: 0.122)
+    static let sonataSurfaceHigh = Color(red: 0.133, green: 0.176, blue: 0.161)
+    static let sonataAccent = Color(red: 0.306, green: 0.604, blue: 0.494)
+    static let sonataTextSecondary = Color(red: 0.620, green: 0.690, blue: 0.659)
 }
 
 struct RootView: View {

@@ -69,8 +69,21 @@ fun FullPlayerScreen(onDismiss: () -> Unit) {
 
             // Cover or lyrics
             Box(Modifier.fillMaxWidth().weight(1f, fill = false), contentAlignment = Alignment.Center) {
-                if (showLyrics && (lyrics.lines.isNotEmpty() || lyrics.plainText != null)) {
-                    LyricsView(lyrics, currentMs = state.positionMs, modifier = Modifier.fillMaxWidth())
+                if (showLyrics) {
+                    when {
+                        lyrics.loading -> Box(
+                            Modifier.fillMaxWidth().aspectRatio(1f),
+                            contentAlignment = Alignment.Center
+                        ) { CircularProgressIndicator() }
+                        lyrics.lines.isNotEmpty() || lyrics.plainText != null ->
+                            LyricsView(lyrics, currentMs = state.positionMs, modifier = Modifier.fillMaxWidth())
+                        else -> Box(
+                            Modifier.fillMaxWidth().aspectRatio(1f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("暂无歌词", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 } else {
                     CoverArt(
                         coverArtId = song.coverArtId,
