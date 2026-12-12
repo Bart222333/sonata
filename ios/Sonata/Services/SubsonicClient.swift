@@ -1,5 +1,5 @@
 import Foundation
-import Crypto
+import CryptoKit
 
 /// Subsonic API client (v1.16.1) using JSONSerialization for tolerant parsing —
 /// Subsonic servers are inconsistent about number-vs-string types.
