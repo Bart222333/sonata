@@ -216,6 +216,13 @@ object PlayerCoordinator {
         if (p.currentPosition > 3000) p.seekToPrevious() else p.seekToPreviousMediaItem()
     }
     fun seekTo(ms: Long) { player?.seekTo(ms) }
+    fun playAt(index: Int) {
+        val p = player ?: return
+        if (index in 0 until p.mediaItemCount) {
+            p.seekTo(index, 0)
+            p.playWhenReady = true
+        }
+    }
     fun toggleShuffle() { player?.shuffleModeEnabled = !_state.value.shuffle }
 
     fun cycleRepeat() {

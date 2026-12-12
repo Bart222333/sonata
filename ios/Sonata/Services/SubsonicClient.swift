@@ -111,12 +111,12 @@ actor SubsonicClient {
     // MARK: - API
 
     func ping() async throws -> Bool {
-        _ = try request("ping.view")
+        _ = try await request("ping.view")
         return true
     }
 
     func getAlbumList(type: String, size: Int = 20, offset: Int = 0) async throws -> [Album] {
-        let body = try request("getAlbumList2.view", params: [
+        let body = try await request("getAlbumList2.view", params: [
             "type": type, "size": String(size), "offset": String(offset),
         ])
         let list = body["albumList2"] as? [String: Any]
@@ -124,7 +124,7 @@ actor SubsonicClient {
     }
 
     func getIndexes(size: Int = 1000) async throws -> [Artist] {
-        let body = try request("getIndexes.view", params: ["size": String(size)])
+        let body = try await request("getIndexes.view", params: ["size": String(size)])
         let indexes = body["indexes"] as? [String: Any]
         var out: [Artist] = []
         for index in Self.arr(indexes, "index") {
@@ -134,7 +134,7 @@ actor SubsonicClient {
     }
 
     func getAlbum(id: String) async throws -> (Album, [Song]) {
-        let body = try request("getAlbum.view", params: ["id": id])
+        let body = try await request("getAlbum.view", params: ["id": id])
         guard let albumJson = body["album"] as? [String: Any] else {
             throw APIError(code: -1, message: "专辑不存在")
         }
@@ -150,7 +150,7 @@ actor SubsonicClient {
     }
 
     func search3(query: String) async throws -> SearchResult {
-        let body = try request("search3.view", params: [
+        let body = try await request("search3.view", params: [
             "query": query, "artistCount": "20", "albumCount": "20", "songCount": "50",
         ])
         guard let sr = body["searchResult3"] as? [String: Any] else { return SearchResult() }
@@ -161,27 +161,31 @@ actor SubsonicClient {
         return result
     }
 
-    /// Returns lyrics text; lines may be prefixed "<ms>\t" for timing (Navidrome).
+    /// Returns lyrics text; lines may be prefixed "<ms>\t" for timing (Navidrome/OpenSubsonic).
     func getLyricsForSong(songId: String, artist: String?, title: String) async throws -> String? {
         do {
-            let body = try request("getLyricsBySongId.view", params: ["id": songId])
-            if let list = body["lyricsList"] as? [String: Any],
-               let lines = list["lyrics"] as? [[String: Any]] {
-                let text = lines.map { line -> String in
-                    let start = Self.int(line, "start") ?? 0
-                    let value = Self.str(line, "value") ?? ""
-                    return "\(start)\t\(value)"
-                }.joined(separator: "\n")
-                if !text.isEmpty { return text }
+            let body = try await request("getLyricsBySongId.view", params: ["id": songId])
+            if let list = body["lyricsList"] as? [String: Any] {
+                let structured = (list["structuredLyrics"] as? [[String: Any]])?.first
+                let lines = (structured?["line"] as? [[String: Any]])
+                    ?? (list["lyrics"] as? [[String: Any]])
+                if let lines {
+                    let text = lines.compactMap { line -> String? in
+                        guard let value = Self.str(line, "value") else { return nil }
+                        if let start = Self.int(line, "start") { return "\(start)\t\(value)" }
+                        return value
+                    }.joined(separator: "\n")
+                    if !text.isEmpty { return text }
+                }
             }
         } catch {
             // fall through to plain lyrics
         }
-        let body = try request("getLyrics.view", params: [
+        let body = try await request("getLyrics.view", params: [
             "artist": artist ?? "", "title": title,
         ])
         if let lyrics = body["lyrics"] as? [String: Any] {
-            return Self.str(lyrics, "lyrics")
+            return Self.str(lyrics, "value") ?? Self.str(lyrics, "lyrics")
         }
         return nil
     }

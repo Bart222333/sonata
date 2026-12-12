@@ -2,11 +2,13 @@ package cn.sonata.app.ui.screens
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.sonata.app.ui.components.AddToPlaylistDialog
 import cn.sonata.app.ui.components.CoverArt
 import cn.sonata.app.ui.player.PlayerCoordinator
 import cn.sonata.app.ui.player.LyricsState
@@ -45,6 +48,8 @@ fun FullPlayerScreen(onDismiss: () -> Unit) {
         }
 
         var showLyrics by remember { mutableStateOf(false) }
+        var showQueue by remember { mutableStateOf(false) }
+        var showAddPlaylist by remember { mutableStateOf(false) }
 
         Column(
             Modifier
@@ -180,6 +185,79 @@ fun FullPlayerScreen(onDismiss: () -> Unit) {
                     )
                 }
             }
+
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = { showAddPlaylist = true }) {
+                    Icon(Icons.Filled.PlaylistAdd, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("添加到歌单", fontSize = 13.sp)
+                }
+                TextButton(onClick = { showQueue = true }) {
+                    Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("播放队列 (${state.queue.size})", fontSize = 13.sp)
+                }
+            }
+        }
+
+        if (showAddPlaylist) {
+            AddToPlaylistDialog(song = song, onDismiss = { showAddPlaylist = false })
+        }
+
+        if (showQueue) {
+            AlertDialog(
+                onDismissRequest = { showQueue = false },
+                title = { Text("当前播放队列 (${state.queue.size})") },
+                text = {
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+                        itemsIndexed(state.queue) { idx, qSong ->
+                            val current = idx == state.currentIndex
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        PlayerCoordinator.playAt(idx)
+                                        showQueue = false
+                                    }
+                                    .padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    if (current) "▶" else "${idx + 1}",
+                                    color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.width(28.dp),
+                                    fontSize = 13.sp
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        qSong.title,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+                                        fontSize = 14.sp
+                                    )
+                                    Text(
+                                        qSong.artist ?: "",
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showQueue = false }) { Text("关闭") }
+                }
+            )
         }
     }
 }
@@ -217,7 +295,7 @@ private fun LyricsView(lyrics: LyricsState, currentMs: Long, modifier: Modifier 
         itemsIndexed(lines) { index, line ->
             val active = index == lyrics.activeIndex
             val alpha by animateColorAsState(
-                if (active) MaterialTheme.colorScheme.onSurface
+                if (active) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                 label = "lyricColor"
             )

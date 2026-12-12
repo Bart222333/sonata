@@ -180,6 +180,41 @@ class SubsonicClient(
         ))
     }
 
+    suspend fun createPlaylist(name: String, songIds: List<String> = emptyList()) {
+        val builder = "$normalizedBase/rest/createPlaylist.view".toHttpUrl().newBuilder()
+        val salt = tokenSalt()
+        val token = md5Hex(password + salt)
+        builder.addQueryParameter("u", username)
+        builder.addQueryParameter("t", token)
+        builder.addQueryParameter("s", salt)
+        builder.addQueryParameter("v", API_VERSION)
+        builder.addQueryParameter("c", CLIENT_NAME)
+        builder.addQueryParameter("f", "json")
+        builder.addQueryParameter("name", name)
+        songIds.forEach { builder.addQueryParameter("songId", it) }
+        withContext(Dispatchers.IO) {
+            val req = Request.Builder()
+                .url(builder.build().toString())
+                .header("Authorization", Credentials.basic(username, password))
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw SonataSubsonicException(resp.code, "HTTP ${resp.code}")
+            }
+        }
+    }
+
+    suspend fun addSongToPlaylist(playlistId: String, songId: String) {
+        request("updatePlaylist.view", mapOf("playlistId" to playlistId, "songIdToAdd" to songId))
+    }
+
+    suspend fun renamePlaylist(playlistId: String, name: String) {
+        request("updatePlaylist.view", mapOf("playlistId" to playlistId, "name" to name))
+    }
+
+    suspend fun deletePlaylist(playlistId: String) {
+        request("deletePlaylist.view", mapOf("id" to playlistId))
+    }
+
     suspend fun search3(query: String): SSSearchResult {
         val obj = request("search3.view", mapOf(
             "query" to query, "artistCount" to "20", "albumCount" to "20", "songCount" to "50"

@@ -9,12 +9,16 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
+import cn.sonata.app.ui.components.AddToPlaylistDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -162,12 +166,23 @@ fun LibraryScreen(
     onPlaylistClick: (String) -> Unit = {}
 ) {
     val client = ServerSession.client
+    val scope = rememberCoroutineScope()
     var tab by remember { mutableIntStateOf(0) }
     var albums by remember { mutableStateOf<List<Album>?>(null) }
     var artists by remember { mutableStateOf<List<Artist>?>(null) }
     var playlists by remember { mutableStateOf<List<Playlist>?>(null) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var renameTarget by remember { mutableStateOf<Playlist?>(null) }
+    var newPlaylistName by remember { mutableStateOf("") }
 
     var error by remember { mutableStateOf<String?>(null) }
+
+    fun reloadPlaylists() {
+        if (client == null) return
+        scope.launch {
+            playlists = runCatching { client.getPlaylists() }.getOrDefault(emptyList())
+        }
+    }
 
     LaunchedEffect(client) {
         if (client == null) return@LaunchedEffect
@@ -209,31 +224,142 @@ fun LibraryScreen(
             }
             else -> {
                 val list = playlists ?: emptyList()
-                if (list.isEmpty()) EmptyState("没有歌单")
-                else LazyColumn {
-                    items(list) { pl ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { onPlaylistClick(pl.id) }
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CoverArt(pl.coverArtId, pl.name, Modifier.size(48.dp), rounded = 8)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(pl.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    listOfNotNull(
-                                        pl.songCount?.let { "$it 首" },
-                                        pl.duration?.let { formatDuration(it) }
-                                    ).joinToString(" · "),
-                                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                Column(Modifier.fillMaxSize()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "共 ${list.size} 个歌单",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FilledTonalButton(onClick = {
+                            newPlaylistName = ""
+                            showCreatePlaylist = true
+                        }) {
+                            Icon(Icons.Filled.Add, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("新建歌单")
+                        }
+                    }
+                    if (list.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("还没有歌单", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(12.dp))
+                                Button(onClick = {
+                                    newPlaylistName = ""
+                                    showCreatePlaylist = true
+                                }) {
+                                    Icon(Icons.Filled.Add, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("创建第一个歌单")
+                                }
+                            }
+                        }
+                    } else {
+                        LazyColumn {
+                            items(list) { pl ->
+                                var menuOpen by remember { mutableStateOf(false) }
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { onPlaylistClick(pl.id) }
+                                        .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    CoverArt(pl.coverArtId, pl.name, Modifier.size(48.dp), rounded = 8)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            pl.name, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            listOfNotNull(
+                                                pl.songCount?.let { "$it 首" },
+                                                pl.duration?.let { formatDuration(it) }
+                                            ).joinToString(" · "),
+                                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Box {
+                                        IconButton(onClick = { menuOpen = true }) {
+                                            Icon(Icons.Filled.MoreVert, "更多选项")
+                                        }
+                                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                            DropdownMenuItem(
+                                                text = { Text("重命名") },
+                                                onClick = {
+                                                    menuOpen = false
+                                                    newPlaylistName = pl.name
+                                                    renameTarget = pl
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("删除歌单", color = MaterialTheme.colorScheme.error) },
+                                                onClick = {
+                                                    menuOpen = false
+                                                    if (client == null) return@DropdownMenuItem
+                                                    scope.launch {
+                                                        runCatching { client.deletePlaylist(pl.id) }
+                                                        reloadPlaylists()
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (showCreatePlaylist || renameTarget != null) {
+        val editing = renameTarget
+        AlertDialog(
+            onDismissRequest = {
+                showCreatePlaylist = false
+                renameTarget = null
+            },
+            title = { Text(if (editing != null) "重命名歌单" else "新建歌单") },
+            text = {
+                OutlinedTextField(
+                    value = newPlaylistName,
+                    onValueChange = { newPlaylistName = it },
+                    label = { Text("歌单名称") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = newPlaylistName.isNotBlank(),
+                    onClick = {
+                        if (client == null) return@TextButton
+                        val targetName = newPlaylistName.trim()
+                        showCreatePlaylist = false
+                        renameTarget = null
+                        scope.launch {
+                            runCatching {
+                                if (editing != null) client.renamePlaylist(editing.id, targetName)
+                                else client.createPlaylist(targetName)
+                            }
+                            reloadPlaylists()
+                        }
+                    }
+                ) { Text("确定") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showCreatePlaylist = false
+                    renameTarget = null
+                }) { Text("取消") }
+            }
+        )
     }
 }
 
@@ -325,20 +451,29 @@ fun SongRow(
     showIndex: Boolean = true,
     index: Int? = null
 ) {
+    val playerState by PlayerCoordinator.state.collectAsState()
+    val isCurrent = playerState.queue.getOrNull(playerState.currentIndex)?.id == song.id
+    var showAddPlaylist by remember { mutableStateOf(false) }
+
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (showIndex && index != null) {
             Text(
-                "${index + 1}", fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                if (isCurrent) "▶" else "${index + 1}",
+                fontSize = 14.sp,
+                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.width(28.dp)
             )
         }
         Column(Modifier.weight(1f)) {
-            Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
+            Text(
+                song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp,
+                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal
+            )
             val sub = listOfNotNull(song.artist, song.album).joinToString(" · ")
             if (sub.isNotEmpty()) {
                 Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -352,6 +487,17 @@ fun SongRow(
                 modifier = Modifier.padding(start = 8.dp)
             )
         }
+        IconButton(onClick = { showAddPlaylist = true }) {
+            Icon(
+                Icons.Filled.PlaylistAdd, "添加到歌单",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+
+    if (showAddPlaylist) {
+        AddToPlaylistDialog(song = song, onDismiss = { showAddPlaylist = false })
     }
 }
 
