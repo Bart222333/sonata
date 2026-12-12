@@ -107,9 +107,17 @@ fun FullPlayerScreen(onDismiss: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
+                IconButton(onClick = { PlayerCoordinator.toggleStarCurrent() }) {
+                    Icon(
+                        if (song.isStarred) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        if (song.isStarred) "取消收藏" else "收藏",
+                        tint = if (song.isStarred) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 IconButton(onClick = { showLyrics = !showLyrics }) {
                     Icon(
-                        if (showLyrics) Icons.Filled.QueueMusic else Icons.Filled.Description,
+                        if (showLyrics) Icons.Filled.Album else Icons.Filled.Description,
                         if (showLyrics) "查看封面" else "查看歌词"
                     )
                 }

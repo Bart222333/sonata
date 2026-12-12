@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import cn.sonata.app.data.ServerSession
 import cn.sonata.app.data.subsonic.Album
 import cn.sonata.app.data.subsonic.Artist
+import cn.sonata.app.data.subsonic.Playlist
 import cn.sonata.app.data.subsonic.toDomain
 import cn.sonata.app.ui.components.CoverArt
 import cn.sonata.app.ui.player.PlayerCoordinator
@@ -155,11 +156,16 @@ fun HomeScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(onAlbumClick: (String) -> Unit, onArtistClick: (String) -> Unit) {
+fun LibraryScreen(
+    onAlbumClick: (String) -> Unit,
+    onArtistClick: (String) -> Unit,
+    onPlaylistClick: (String) -> Unit = {}
+) {
     val client = ServerSession.client
     var tab by remember { mutableIntStateOf(0) }
     var albums by remember { mutableStateOf<List<Album>?>(null) }
     var artists by remember { mutableStateOf<List<Artist>?>(null) }
+    var playlists by remember { mutableStateOf<List<Playlist>?>(null) }
 
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -173,15 +179,17 @@ fun LibraryScreen(onAlbumClick: (String) -> Unit, onArtistClick: (String) -> Uni
                 albums = emptyList()
             }
         artists = runCatching { client.getIndexes() }.getOrDefault(emptyList())
+        playlists = runCatching { client.getPlaylists() }.getOrDefault(emptyList())
     }
 
     Column(Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = tab) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("专辑") })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("艺术家") })
+            Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("歌单") })
         }
         when {
-            albums == null || (tab == 1 && artists == null) ->
+            albums == null || (tab == 1 && artists == null) || (tab == 2 && playlists == null) ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
@@ -192,11 +200,37 @@ fun LibraryScreen(onAlbumClick: (String) -> Unit, onArtistClick: (String) -> Uni
                 if (list.isEmpty()) EmptyState("没有专辑")
                 else LazyVerticalGridCompat(list, onAlbumClick)
             }
-            else -> {
+            tab == 1 -> {
                 val list = artists ?: emptyList()
                 if (list.isEmpty()) EmptyState("没有艺术家")
                 else LazyColumn {
                     items(list) { artist -> ArtistRow(artist) { onArtistClick(artist.id) } }
+                }
+            }
+            else -> {
+                val list = playlists ?: emptyList()
+                if (list.isEmpty()) EmptyState("没有歌单")
+                else LazyColumn {
+                    items(list) { pl ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onPlaylistClick(pl.id) }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CoverArt(pl.coverArtId, pl.name, Modifier.size(48.dp), rounded = 8)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(pl.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    listOfNotNull(
+                                        pl.songCount?.let { "$it 首" },
+                                        pl.duration?.let { formatDuration(it) }
+                                    ).joinToString(" · "),
+                                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

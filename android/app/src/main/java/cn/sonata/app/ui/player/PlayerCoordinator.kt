@@ -5,8 +5,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import cn.sonata.app.SonataApp
+import cn.sonata.app.data.SavedQueueState
+import cn.sonata.app.data.ServerSession
 import cn.sonata.app.data.subsonic.Song
-import cn.sonata.app.data.subsonic.SubsonicClient
 import cn.sonata.app.playback.PlayerService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +53,9 @@ object PlayerCoordinator {
     val lyrics: StateFlow<LyricsState> = _lyrics
 
     private var lyricsJob: Job? = null
+    private var scrobbledSongId: String? = null
+    private var lastSaveAtMs: Long = 0L
+    private var restoreAttempted: Boolean = false
 
     private val player: ExoPlayer? get() = PlayerService.instance?.exoPlayer
 
@@ -64,17 +69,34 @@ object PlayerCoordinator {
             while (true) {
                 val p = player
                 if (p != null) {
+                    if (!restoreAttempted && _state.value.queue.isEmpty()) {
+                        restoreAttempted = true
+                        restoreQueueIfNeeded(p)
+                    }
                     val newIndex = if (p.currentMediaItemIndex >= 0) p.currentMediaItemIndex else _state.value.currentIndex
                     val indexChanged = newIndex != _state.value.currentIndex
+                    val pos = p.currentPosition.coerceAtLeast(0)
+                    val dur = p.duration.coerceAtLeast(0)
                     _state.value = _state.value.copy(
                         isPlaying = p.isPlaying,
-                        positionMs = p.currentPosition.coerceAtLeast(0),
-                        durationMs = p.duration.coerceAtLeast(0),
+                        positionMs = pos,
+                        durationMs = dur,
                         currentIndex = newIndex,
                         shuffle = p.shuffleModeEnabled,
                         repeatMode = p.repeatMode
                     )
-                    if (indexChanged) loadLyricsForCurrent()
+                    if (indexChanged) {
+                        scrobbledSongId = null
+                        loadLyricsForCurrent()
+                        reportNowPlaying()
+                        saveQueueSnapshot(pos)
+                    }
+                    maybeSubmitScrobble(pos, dur)
+                    val now = System.currentTimeMillis()
+                    if (p.isPlaying && now - lastSaveAtMs > 3000) {
+                        lastSaveAtMs = now
+                        saveQueueSnapshot(pos)
+                    }
                     updateActiveLyricLine()
                 }
                 delay(250)
@@ -82,12 +104,9 @@ object PlayerCoordinator {
         }
     }
 
-    fun playSongs(songs: List<Song>, startIndex: Int = 0) {
-        val p = player ?: return
-        if (songs.isEmpty()) return
-        _state.value = _state.value.copy(queue = songs)
-        val items = songs.map { song ->
-            val client = cn.sonata.app.data.ServerSession.client ?: return@map null
+    private fun buildMediaItems(songs: List<Song>): List<MediaItem> {
+        val client = ServerSession.client ?: return emptyList()
+        return songs.map { song ->
             MediaItem.Builder()
                 .setUri(client.streamUrl(song.id))
                 .setMediaId(song.id)
@@ -102,12 +121,92 @@ object PlayerCoordinator {
                         .build()
                 )
                 .build()
-        }.filterNotNull()
-        p.setMediaItems(items, startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), 0)
+        }
+    }
+
+    private suspend fun restoreQueueIfNeeded(p: ExoPlayer) {
+        val serverId = ServerSession.server.value?.id ?: return
+        val saved = SonataApp.queueStore.load() ?: return
+        if (saved.serverId != serverId || saved.queue.isEmpty()) return
+        val items = buildMediaItems(saved.queue)
+        if (items.isEmpty()) return
+        val idx = saved.currentIndex.coerceIn(0, items.lastIndex)
+        _state.value = _state.value.copy(queue = saved.queue, currentIndex = idx)
+        p.setMediaItems(items, idx, saved.positionMs.coerceAtLeast(0))
+        p.playWhenReady = false
+        p.prepare()
+        loadLyricsForCurrent()
+    }
+
+    private fun saveQueueSnapshot(positionMs: Long) {
+        val serverId = ServerSession.server.value?.id ?: return
+        val st = _state.value
+        if (st.queue.isEmpty() || st.currentIndex < 0) return
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                SonataApp.queueStore.save(
+                    SavedQueueState(
+                        serverId = serverId,
+                        queue = st.queue,
+                        currentIndex = st.currentIndex,
+                        positionMs = positionMs
+                    )
+                )
+            }
+        }
+    }
+
+    private fun reportNowPlaying() {
+        val song = currentSong() ?: return
+        val client = ServerSession.client ?: return
+        scope.launch(Dispatchers.IO) {
+            runCatching { client.scrobble(song.id, submission = false) }
+        }
+    }
+
+    private fun maybeSubmitScrobble(posMs: Long, durMs: Long) {
+        val song = currentSong() ?: return
+        if (scrobbledSongId == song.id) return
+        val threshold = if (durMs > 0) minOf(durMs / 2, 240_000L) else 30_000L
+        if (posMs >= threshold.coerceAtLeast(10_000L)) {
+            scrobbledSongId = song.id
+            val client = ServerSession.client ?: return
+            scope.launch(Dispatchers.IO) {
+                runCatching { client.scrobble(song.id, submission = true) }
+            }
+        }
+    }
+
+    fun toggleStarCurrent() {
+        val st = _state.value
+        val idx = st.currentIndex
+        val song = st.queue.getOrNull(idx) ?: return
+        val client = ServerSession.client ?: return
+        val nextStarred = !song.isStarred
+        val updatedQueue = st.queue.toMutableList().apply {
+            this[idx] = song.copy(isStarred = nextStarred)
+        }
+        _state.value = st.copy(queue = updatedQueue)
+        saveQueueSnapshot(st.positionMs)
+        scope.launch(Dispatchers.IO) {
+            runCatching { client.setStarred(nextStarred, songId = song.id) }
+        }
+    }
+
+    fun playSongs(songs: List<Song>, startIndex: Int = 0) {
+        val p = player ?: return
+        if (songs.isEmpty()) return
+        val items = buildMediaItems(songs)
+        if (items.isEmpty()) return
+        val idx = startIndex.coerceIn(0, items.lastIndex)
+        scrobbledSongId = null
+        _state.value = _state.value.copy(queue = songs, currentIndex = idx)
+        p.setMediaItems(items, idx, 0)
         p.prepare()
         p.playWhenReady = true
-        _state.value = _state.value.copy(currentIndex = startIndex)
         loadLyricsForCurrent()
+        reportNowPlaying()
+        saveQueueSnapshot(0)
     }
 
     fun togglePlayPause() { player?.let { if (it.isPlaying) it.pause() else it.play() } }

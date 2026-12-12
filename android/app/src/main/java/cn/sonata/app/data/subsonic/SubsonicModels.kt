@@ -84,7 +84,18 @@ data class SSAlbum(
     val genre: SS? = null,
     @Serializable(with = LenientInt::class) val playCount: Int? = null,
     val created: SS? = null,
+    @Serializable(with = LenientString::class) val starred: String? = null,
     val song: List<SSSong> = emptyList()
+)
+
+@Serializable
+data class SSPlaylist(
+    val id: SS = "",
+    val name: SS = "",
+    @Serializable(with = LenientInt::class) val songCount: Int? = null,
+    @Serializable(with = LenientInt::class) val duration: Int? = null,
+    @SerialName("coverArt") val coverArt: SS? = null,
+    val entry: List<SSSong> = emptyList()
 )
 
 @Serializable
@@ -137,17 +148,24 @@ class SonataSubsonicException(val code: Int, message: String) : Exception(messag
 /** Domain models */
 data class Album(
     val id: String, val name: String, val artist: String?, val coverArtId: String?,
-    val songCount: Int?, val duration: Int?, val year: String?, val artistId: String? = null
+    val songCount: Int?, val duration: Int?, val year: String?, val artistId: String? = null,
+    val isStarred: Boolean = false
 )
 
 data class Artist(val id: String, val name: String, val coverArtId: String?, val albumCount: Int?)
 
+data class Playlist(
+    val id: String, val name: String, val songCount: Int?, val duration: Int?, val coverArtId: String?
+)
+
+@Serializable
 data class Song(
     val id: String, val title: String, val album: String?, val artist: String?,
     val albumArtist: String?, val track: Int?, val year: String?, val duration: Int?,
-    val coverArtId: String?
+    val coverArtId: String?, val isStarred: Boolean = false
 )
 
-fun SSAlbum.toDomain() = Album(id, name, artist, coverArt, songCount, duration, year, artistId)
+fun SSAlbum.toDomain() = Album(id, name, artist, coverArt, songCount, duration, year, artistId, !starred.isNullOrBlank())
 fun SSArtist.toDomain() = Artist(id, name, coverArt, albumCount)
-fun SSSong.toDomain() = Song(id, title, album, artist, albumArtist, track, year, duration, coverArt)
+fun SSPlaylist.toDomain() = Playlist(id, name, songCount, duration, coverArt)
+fun SSSong.toDomain() = Song(id, title, album, artist, albumArtist, track, year, duration, coverArt, !starred.isNullOrBlank())

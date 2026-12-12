@@ -146,6 +146,40 @@ class SubsonicClient(
             ?: emptyList()
     }
 
+    suspend fun getPlaylists(): List<Playlist> {
+        val obj = request("getPlaylists.view")
+        return (obj["playlists"]?.jsonObject?.get("playlist") as? JsonArray)
+            ?.map { json.decodeFromJsonElement(SSPlaylist.serializer(), it).toDomain() }
+            ?: emptyList()
+    }
+
+    suspend fun getPlaylist(id: String): Pair<Playlist, List<Song>> {
+        val obj = request("getPlaylist.view", mapOf("id" to id))
+        val plJson = obj["playlist"]?.jsonObject ?: throw SonataSubsonicException(-1, "no playlist")
+        val playlist = json.decodeFromJsonElement(SSPlaylist.serializer(), plJson).toDomain()
+        val songs = (plJson["entry"] as? JsonArray)
+            ?.map { json.decodeFromJsonElement(SSSong.serializer(), it).toDomain() }
+            ?: emptyList()
+        return playlist to songs
+    }
+
+    suspend fun setStarred(starred: Boolean, songId: String? = null, albumId: String? = null) {
+        val params = buildMap {
+            songId?.let { put("id", it) }
+            albumId?.let { put("albumId", it) }
+        }
+        if (params.isEmpty()) return
+        request(if (starred) "star.view" else "unstar.view", params)
+    }
+
+    suspend fun scrobble(songId: String, submission: Boolean = true) {
+        request("scrobble.view", mapOf(
+            "id" to songId,
+            "submission" to submission.toString(),
+            "time" to System.currentTimeMillis().toString()
+        ))
+    }
+
     suspend fun search3(query: String): SSSearchResult {
         val obj = request("search3.view", mapOf(
             "query" to query, "artistCount" to "20", "albumCount" to "20", "songCount" to "50"

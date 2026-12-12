@@ -63,3 +63,25 @@ class ServerStore(private val context: Context) {
         ServerSession.apply(info)
     }
 }
+
+@Serializable
+data class SavedQueueState(
+    val serverId: String,
+    val queue: List<cn.sonata.app.data.subsonic.Song> = emptyList(),
+    val currentIndex: Int = 0,
+    val positionMs: Long = 0
+)
+
+class QueueStore(private val context: Context) {
+    private val key = stringPreferencesKey("saved_queue")
+    private val json = Json { ignoreUnknownKeys = true }
+
+    suspend fun load(): SavedQueueState? {
+        val raw = context.dataStore.data.first()[key] ?: return null
+        return try { json.decodeFromString<SavedQueueState>(raw) } catch (_: Exception) { null }
+    }
+
+    suspend fun save(state: SavedQueueState) {
+        context.dataStore.edit { it[key] = json.encodeToString(state) }
+    }
+}

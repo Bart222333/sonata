@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.sonata.app.data.ServerSession
 import cn.sonata.app.data.subsonic.Album
+import cn.sonata.app.data.subsonic.Playlist
 import cn.sonata.app.data.subsonic.Song
 import cn.sonata.app.ui.components.CoverArt
 import cn.sonata.app.ui.player.PlayerCoordinator
@@ -157,6 +158,103 @@ fun ArtistDetailScreen(artistId: String, onBack: () -> Unit, onAlbumClick: (Stri
             }
             albums!!.isEmpty() -> EmptyState("没有找到该艺术家的专辑")
             else -> LazyVerticalGridCompat(albums!!, onAlbumClick)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlaylistDetailScreen(
+    playlistId: String,
+    onBack: () -> Unit,
+    onOpenPlayer: () -> Unit = {}
+) {
+    val client = ServerSession.client
+    var data by remember { mutableStateOf<Pair<Playlist, List<Song>>?>(null) }
+
+    LaunchedEffect(playlistId) {
+        data = runCatching { client?.getPlaylist(playlistId) }.getOrNull()
+    }
+
+    val (playlist, songs) = data ?: run {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+
+    val totalSeconds = songs.sumOf { it.duration ?: 0 }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 100.dp)
+    ) {
+        item {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                MaterialTheme.colorScheme.background
+                            )
+                        )
+                    )
+                    .padding(20.dp)
+            ) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        CoverArt(
+                            coverArtId = playlist.coverArtId,
+                            contentDescription = playlist.name,
+                            modifier = Modifier.size(140.dp).clip(MaterialTheme.shapes.medium)
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(playlist.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "${songs.size} 首 · ${formatDuration(totalSeconds)}",
+                                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row {
+                        Button(onClick = {
+                            if (songs.isNotEmpty()) {
+                                PlayerCoordinator.playSongs(songs)
+                                onOpenPlayer()
+                            }
+                        }) {
+                            Icon(Icons.Filled.PlayArrow, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("播放")
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        OutlinedButton(onClick = {
+                            if (songs.isNotEmpty()) {
+                                PlayerCoordinator.playSongs(songs.shuffled())
+                                onOpenPlayer()
+                            }
+                        }) {
+                            Icon(Icons.Filled.Shuffle, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("随机播放")
+                        }
+                    }
+                }
+            }
+        }
+        itemsIndexed(songs) { index, song ->
+            SongRow(song, onClick = {
+                PlayerCoordinator.playSongs(songs, index)
+                onOpenPlayer()
+            }, index = index)
         }
     }
 }

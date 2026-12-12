@@ -49,6 +49,9 @@ sealed class Dest(val route: String) {
     data object ArtistDetail : Dest("artist/{artistId}") {
         fun create(id: String) = "artist/$id"
     }
+    data object PlaylistDetail : Dest("playlist/{playlistId}") {
+        fun create(id: String) = "playlist/$id"
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -121,7 +124,8 @@ fun AppRoot() {
             composable(Dest.Library.route) {
                 LibraryScreen(
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
-                    onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) }
+                    onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
+                    onPlaylistClick = { navController.navigate(Dest.PlaylistDetail.create(it)) }
                 )
             }
             composable(Dest.Search.route) {
@@ -146,6 +150,14 @@ fun AppRoot() {
                     artistId = artistId,
                     onBack = { navController.popBackStack() },
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) }
+                )
+            }
+            composable(Dest.PlaylistDetail.route) { entry ->
+                val playlistId = entry.arguments?.getString("playlistId") ?: ""
+                PlaylistDetailScreen(
+                    playlistId = playlistId,
+                    onBack = { navController.popBackStack() },
+                    onOpenPlayer = { showPlayer = true }
                 )
             }
         }
