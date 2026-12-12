@@ -207,7 +207,9 @@ fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier) 
         CoverArt(
             coverArtId = album.coverArtId,
             contentDescription = album.name,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp))
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)),
+            placeholderSeedText = album.artist?.takeIf { it.isNotBlank() } ?: album.name,
+            forcePlaceholder = album.artist.isNullOrBlank()
         )
         Spacer(Modifier.height(6.dp))
         Text(
@@ -230,7 +232,8 @@ fun ArtistRow(artist: Artist, onClick: () -> Unit) {
         CoverArt(
             coverArtId = artist.coverArtId,
             contentDescription = artist.name,
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(28.dp))
+            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(28.dp)),
+            placeholderSeedText = artist.name
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {

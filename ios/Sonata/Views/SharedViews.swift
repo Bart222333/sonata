@@ -6,22 +6,21 @@ struct CoverImage: View {
     let coverArtId: String?
     var size: CGFloat = 140
     var cornerRadius: CGFloat = 10
+    var seedText: String = ""
+    var forcePlaceholder: Bool = false
 
     var body: some View {
         Group {
-            if let coverArtId, let client = ServerStore.shared.client {
-                AsyncImage(url: client.coverArtURL(coverId: coverArtId)) { image in
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } placeholder: {
-                    Rectangle().fill(Color.sonataSurface)
+            if !forcePlaceholder, let coverArtId, !coverArtId.isEmpty, let client = ServerStore.shared.client {
+                AsyncImage(url: client.coverArtURL(coverId: coverArtId)) { phase in
+                    switch phase {
+                    case .success(let image): image.resizable().aspectRatio(contentMode: .fill)
+                    case .empty, .failure: PlaceholderCover(seedText: seedText, cornerRadius: 0)
+                    @unknown default: PlaceholderCover(seedText: seedText, cornerRadius: 0)
+                    }
                 }
             } else {
-                Rectangle()
-                    .fill(Color.sonataSurface)
-                    .overlay {
-                        Image(systemName: "music.note")
-                            .foregroundStyle(Color.sonataTextSecondary)
-                    }
+                PlaceholderCover(seedText: seedText, cornerRadius: 0)
             }
         }
         .frame(width: size, height: size)
@@ -33,13 +32,14 @@ struct AlbumCardView: View {
     let album: Album
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            AsyncImage(url: ServerStore.shared.client?.coverArtURL(coverId: album.coverArtId ?? "")) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Rectangle().fill(Color.sonataSurface)
-            }
+            CoverImage(
+                coverArtId: album.coverArtId,
+                size: 140,
+                cornerRadius: 8,
+                seedText: album.artFallbackSeed,
+                forcePlaceholder: !album.hasArtistMetadata
+            )
             .aspectRatio(1, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
 
             Text(album.name)
                 .font(.subheadline.weight(.medium))
@@ -56,7 +56,7 @@ struct ArtistRowView: View {
     let artist: Artist
     var body: some View {
         HStack(spacing: 12) {
-            CoverImage(coverArtId: artist.coverArtId, size: 52, cornerRadius: 26)
+            CoverImage(coverArtId: artist.coverArtId, size: 52, cornerRadius: 26, seedText: artist.name)
             VStack(alignment: .leading, spacing: 2) {
                 Text(artist.name)
                     .font(.body.weight(.medium))

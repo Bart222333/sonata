@@ -71,7 +71,9 @@ fun AlbumDetailScreen(
                     CoverArt(
                         coverArtId = album.coverArtId,
                         contentDescription = album.name,
-                        modifier = Modifier.size(160.dp).clip(MaterialTheme.shapes.medium)
+                        modifier = Modifier.size(160.dp).clip(MaterialTheme.shapes.medium),
+                        placeholderSeedText = album.artist?.takeIf { it.isNotBlank() } ?: album.name,
+                        forcePlaceholder = album.artist.isNullOrBlank()
                     )
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
@@ -213,7 +215,8 @@ fun PlaylistDetailScreen(
                         CoverArt(
                             coverArtId = playlist.coverArtId,
                             contentDescription = playlist.name,
-                            modifier = Modifier.size(140.dp).clip(MaterialTheme.shapes.medium)
+                            modifier = Modifier.size(140.dp).clip(MaterialTheme.shapes.medium),
+                            placeholderSeedText = playlist.name
                         )
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {

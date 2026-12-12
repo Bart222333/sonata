@@ -43,12 +43,18 @@ fun CoverArt(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     rounded: Int = 0,
-    blurRadius: Float = 0f
+    blurRadius: Float = 0f,
+    placeholderSeedText: String? = contentDescription,
+    forcePlaceholder: Boolean = false
 ) {
     val context = LocalContext.current
     val client = ServerSession.client
-    val url = androidx.compose.runtime.remember(coverArtId, client) {
-        coverArtId?.let { client?.coverArtUrl(it, 500) }
+    val url = androidx.compose.runtime.remember(coverArtId, client, forcePlaceholder) {
+        if (forcePlaceholder) null else coverArtId?.takeIf { it.isNotBlank() }?.let { client?.coverArtUrl(it, 500) }
+    }
+    // 无艺人名（或无封面）时显示名称绑定的卡通角色；同一艺人的条目保持同一角色。
+    val placeholderSeed = androidx.compose.runtime.remember(placeholderSeedText, contentDescription, coverArtId) {
+        PlaceholderArt.seedOf(placeholderSeedText, contentDescription, coverArtId)
     }
     Box(
         modifier = modifier
@@ -60,11 +66,7 @@ fun CoverArt(
         if (url != null) {
             var loadFailed by androidx.compose.runtime.remember(url) { androidx.compose.runtime.mutableStateOf(false) }
             if (loadFailed) {
-                Icon(
-                    Icons.Filled.LibraryMusic, null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
-                )
+                PlaceholderArt.Draw(placeholderSeed)
             } else {
                 AsyncImage(
                     model = ImageRequest.Builder(context)
@@ -83,11 +85,7 @@ fun CoverArt(
                 )
             }
         } else {
-            Icon(
-                Icons.Filled.LibraryMusic, null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
-            )
+            PlaceholderArt.Draw(placeholderSeed)
         }
     }
 }
@@ -123,9 +121,14 @@ fun MiniPlayer(onExpand: () -> Unit) {
             ) {
                 CoverArt(
                     coverArtId = song.coverArtId,
-                    contentDescription = null,
+                    contentDescription = song.title,
                     modifier = Modifier.size(44.dp),
-                    rounded = 6
+                    rounded = 6,
+                    placeholderSeedText = song.artist?.takeIf { it.isNotBlank() }
+                        ?: song.albumArtist?.takeIf { it.isNotBlank() }
+                        ?: song.album?.takeIf { it.isNotBlank() }
+                        ?: song.title,
+                    forcePlaceholder = song.artist.isNullOrBlank() && song.albumArtist.isNullOrBlank()
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

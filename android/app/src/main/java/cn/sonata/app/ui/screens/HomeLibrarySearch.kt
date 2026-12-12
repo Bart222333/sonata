@@ -143,34 +143,22 @@ fun HomeScreen(
         if (recentList.isNotEmpty()) {
             item { SectionHeader("最近添加", Modifier.padding(top = 12.dp)) }
             item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
-                    items(recentList) { album ->
-                        AlbumCard(album, onClick = { onAlbumClick(album.id) },
-                            modifier = Modifier.width(148.dp).padding(end = 12.dp))
-                    }
-                }
+                FeaturedAlbumCarousel(
+                    albums = recentList.take(8),
+                    onAlbumClick = onAlbumClick
+                )
             }
         }
         if (mostPlayed.isNotEmpty()) {
             item { SectionHeader("常播放", Modifier.padding(top = 12.dp)) }
             item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
-                    items(mostPlayed) { album ->
-                        AlbumCard(album, onClick = { onAlbumClick(album.id) },
-                            modifier = Modifier.width(148.dp).padding(end = 12.dp))
-                    }
-                }
+                AlbumShelf(albums = mostPlayed, onAlbumClick = onAlbumClick)
             }
         }
         if (stars.isNotEmpty()) {
             item { SectionHeader("已收藏", Modifier.padding(top = 12.dp)) }
             item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
-                    items(stars) { album ->
-                        AlbumCard(album, onClick = { onAlbumClick(album.id) },
-                            modifier = Modifier.width(148.dp).padding(end = 12.dp))
-                    }
-                }
+                AlbumShelf(albums = stars, onAlbumClick = onAlbumClick)
             }
         }
     }
@@ -247,9 +235,7 @@ fun LibraryScreen(
             tab == 1 -> {
                 val list = artists ?: emptyList()
                 if (list.isEmpty()) EmptyState("没有艺术家")
-                else LazyColumn {
-                    items(list) { artist -> ArtistRow(artist) { onArtistClick(artist.id) } }
-                }
+                else ArtistIndexList(list, onArtistClick)
             }
             else -> {
                 val list = playlists ?: emptyList()

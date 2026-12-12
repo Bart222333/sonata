@@ -263,7 +263,13 @@ struct AlbumDetailView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(alignment: .bottom, spacing: 16) {
-                            CoverImage(coverArtId: album.coverArtId, size: 150, cornerRadius: 12)
+                            CoverImage(
+                                coverArtId: album.coverArtId,
+                                size: 150,
+                                cornerRadius: 12,
+                                seedText: album.artFallbackSeed,
+                                forcePlaceholder: !album.hasArtistMetadata
+                            )
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(album.name)
                                     .font(.title2.weight(.bold))

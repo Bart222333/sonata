@@ -10,7 +10,13 @@ struct MiniPlayerBar: View {
         if let song = playback.state.queue[safe: playback.state.currentIndex] {
             Button(action: onExpand) {
                 HStack(spacing: 12) {
-                    CoverImage(coverArtId: song.coverArtId, size: 42, cornerRadius: 6)
+                    CoverImage(
+                        coverArtId: song.coverArtId,
+                        size: 42,
+                        cornerRadius: 6,
+                        seedText: song.artFallbackSeed,
+                        forcePlaceholder: !song.hasArtistMetadata
+                    )
                     VStack(alignment: .leading, spacing: 1) {
                         Text(song.title)
                             .font(.footnote.weight(.medium))
@@ -73,7 +79,9 @@ struct FullPlayerView: View {
                         CoverImage(
                             coverArtId: song.coverArtId,
                             size: min(UIScreen.main.bounds.width * 0.82, 360),
-                            cornerRadius: 16
+                            cornerRadius: 16,
+                            seedText: song.artFallbackSeed,
+                            forcePlaceholder: !song.hasArtistMetadata
                         )
                         .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
                     }

@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -66,13 +67,36 @@ fun FullPlayerScreen(onDismiss: () -> Unit) {
         var showAddPlaylist by remember { mutableStateOf(false) }
 
         val s = song
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .then(
+                    if (!showLyrics) Modifier.pointerInput(state.currentIndex) {
+                        var totalDrag = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { totalDrag = 0f },
+                            onHorizontalDrag = { _, amount -> totalDrag += amount },
+                            onDragEnd = {
+                                when {
+                                    totalDrag < -110f -> PlayerCoordinator.skipToNext()
+                                    totalDrag > 110f -> PlayerCoordinator.skipToPrevious()
+                                }
+                            }
+                        )
+                    } else Modifier
+                )
+        ) {
             // Dimmed cover backdrop (single layer keeps hit-testing sane)
             CoverArt(
                 coverArtId = s.coverArtId,
-                contentDescription = null,
+                contentDescription = s.title,
                 modifier = Modifier.fillMaxSize().alpha(0.22f),
-                blurRadius = 0f
+                blurRadius = 0f,
+                placeholderSeedText = s.artist?.takeIf { it.isNotBlank() }
+                    ?: s.albumArtist?.takeIf { it.isNotBlank() }
+                    ?: s.album?.takeIf { it.isNotBlank() }
+                    ?: s.title,
+                forcePlaceholder = s.artist.isNullOrBlank() && s.albumArtist.isNullOrBlank()
             )
             Box(
                 Modifier.fillMaxSize().background(
@@ -149,11 +173,16 @@ fun FullPlayerScreen(onDismiss: () -> Unit) {
                     } else {
                         CoverArt(
                             coverArtId = song.coverArtId,
-                            contentDescription = null,
+                            contentDescription = song.title,
                             modifier = Modifier
                                 .fillMaxWidth(0.92f)
                                 .aspectRatio(1f)
-                                .clip(MaterialTheme.shapes.extraLarge)
+                                .clip(MaterialTheme.shapes.extraLarge),
+                            placeholderSeedText = song.artist?.takeIf { it.isNotBlank() }
+                                ?: song.albumArtist?.takeIf { it.isNotBlank() }
+                                ?: song.album?.takeIf { it.isNotBlank() }
+                                ?: song.title,
+                            forcePlaceholder = song.artist.isNullOrBlank() && song.albumArtist.isNullOrBlank()
                         )
                     }
                 }
