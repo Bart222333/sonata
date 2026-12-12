@@ -105,7 +105,7 @@ actor SubsonicClient {
     }
 
     nonisolated func coverArtURL(coverId: String, size: Int = 500) -> URL {
-        buildURL(path: "coverArt.view", params: ["id": coverId, "size": String(size)])
+        buildURL(path: "getCoverArt.view", params: ["id": coverId, "size": String(size)])
     }
 
     // MARK: - API

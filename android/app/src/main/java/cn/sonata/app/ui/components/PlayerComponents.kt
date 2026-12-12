@@ -22,6 +22,7 @@ import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -41,7 +42,8 @@ fun CoverArt(
     coverArtId: String?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    rounded: Int = 0
+    rounded: Int = 0,
+    blurRadius: Float = 0f
 ) {
     val context = LocalContext.current
     val client = ServerSession.client
@@ -50,6 +52,7 @@ fun CoverArt(
     }
     Box(
         modifier = modifier
+            .then(if (blurRadius > 0f) Modifier.blur(blurRadius.dp) else Modifier)
             .clip(RoundedCornerShape(rounded.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
@@ -100,14 +103,17 @@ fun MiniPlayer(onExpand: () -> Unit) {
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+        tonalElevation = 3.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
             LinearProgressIndicator(
                 progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(2.dp),
+                modifier = Modifier.fillMaxWidth().height(2.5.dp),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                trackColor = Color.Transparent,
+                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
             )
             Row(
                 Modifier

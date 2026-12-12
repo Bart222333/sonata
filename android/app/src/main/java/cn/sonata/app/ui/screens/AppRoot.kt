@@ -41,8 +41,12 @@ import kotlinx.coroutines.launch
 
 sealed class Dest(val route: String) {
     data object Home : Dest("home")
-    data object Library : Dest("library")
+    data object Library : Dest("library") {
+        const val WITH_TAB = "library/{tab}"
+        fun create(tab: Int) = "library/$tab"
+    }
     data object Search : Dest("search")
+    data object NowPlaying : Dest("nowplaying")
     data object AlbumDetail : Dest("album/{albumId}") {
         fun create(id: String) = "album/$id"
     }
@@ -61,12 +65,11 @@ fun AppRoot() {
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val showBottomBar = currentRoute == Dest.Home.route ||
-        currentRoute == Dest.Library.route ||
+        currentRoute?.startsWith("library") == true ||
         currentRoute == Dest.Search.route
     val playerState by PlayerCoordinator.state.collectAsState()
     val hasQueue = playerState.currentIndex >= 0
 
-    var showPlayer by remember { mutableStateOf(false) }
     var connected by remember { mutableStateOf(ServerSession.isActive) }
 
     if (!connected) {
@@ -77,28 +80,39 @@ fun AppRoot() {
     Scaffold(
         bottomBar = {
             Column {
-                if (hasQueue) {
-                    MiniPlayer(onExpand = { showPlayer = true })
+                if (hasQueue && showBottomBar) {
+                    MiniPlayer(onExpand = { navController.navigate(Dest.NowPlaying.route) })
                 }
                 if (showBottomBar) {
-                    NavigationBar {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.background
+                    ) {
                         NavigationBarItem(
                             selected = currentRoute == Dest.Home.route,
                             onClick = { navController.navigate(Dest.Home.route) { popUpTo(Dest.Home.route) { inclusive = true } } },
                             icon = { Icon(Icons.Filled.Home, null) },
-                            label = { Text("首页") }
+                            label = { Text("首页", fontSize = 11.sp) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            )
                         )
                         NavigationBarItem(
-                            selected = currentRoute == Dest.Library.route,
-                            onClick = { navController.navigate(Dest.Library.route) { popUpTo(Dest.Home.route) } },
+                            selected = currentRoute?.startsWith("library") == true,
+                            onClick = { navController.navigate(Dest.Library.create(0)) { popUpTo(Dest.Home.route) } },
                             icon = { Icon(Icons.Filled.LibraryMusic, null) },
-                            label = { Text("曲库") }
+                            label = { Text("曲库", fontSize = 11.sp) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            )
                         )
                         NavigationBarItem(
                             selected = currentRoute == Dest.Search.route,
                             onClick = { navController.navigate(Dest.Search.route) { popUpTo(Dest.Home.route) } },
                             icon = { Icon(Icons.Filled.Search, null) },
-                            label = { Text("搜索") }
+                            label = { Text("搜索", fontSize = 11.sp) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            )
                         )
                     }
                 }
@@ -114,7 +128,9 @@ fun AppRoot() {
                 HomeScreen(
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
                     onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
-                    onOpenPlayer = { showPlayer = true },
+                    onOpenPlayer = { navController.navigate(Dest.NowPlaying.route) },
+                    onQuickArtists = { navController.navigate(Dest.Library.create(1)) },
+                    onQuickPlaylists = { navController.navigate(Dest.Library.create(2)) },
                     onDisconnect = {
                         navController.popBackStack(Dest.Home.route, inclusive = false)
                         connected = false
@@ -123,6 +139,15 @@ fun AppRoot() {
             }
             composable(Dest.Library.route) {
                 LibraryScreen(
+                    initialTab = 0,
+                    onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
+                    onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
+                    onPlaylistClick = { navController.navigate(Dest.PlaylistDetail.create(it)) }
+                )
+            }
+            composable(Dest.Library.WITH_TAB) { entry ->
+                LibraryScreen(
+                    initialTab = entry.arguments?.getString("tab")?.toIntOrNull() ?: 0,
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
                     onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
                     onPlaylistClick = { navController.navigate(Dest.PlaylistDetail.create(it)) }
@@ -132,7 +157,7 @@ fun AppRoot() {
                 SearchScreen(
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
                     onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
-                    onOpenPlayer = { showPlayer = true }
+                    onOpenPlayer = { navController.navigate(Dest.NowPlaying.route) }
                 )
             }
             composable(Dest.AlbumDetail.route) { entry ->
@@ -141,7 +166,7 @@ fun AppRoot() {
                     albumId = albumId,
                     onBack = { navController.popBackStack() },
                     onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
-                    onOpenPlayer = { showPlayer = true }
+                    onOpenPlayer = { navController.navigate(Dest.NowPlaying.route) }
                 )
             }
             composable(Dest.ArtistDetail.route) { entry ->
@@ -157,14 +182,13 @@ fun AppRoot() {
                 PlaylistDetailScreen(
                     playlistId = playlistId,
                     onBack = { navController.popBackStack() },
-                    onOpenPlayer = { showPlayer = true }
+                    onOpenPlayer = { navController.navigate(Dest.NowPlaying.route) }
                 )
             }
+            composable(Dest.NowPlaying.route) {
+                FullPlayerScreen(onDismiss = { navController.popBackStack() })
+            }
         }
-    }
-
-    if (showPlayer) {
-        FullPlayerScreen(onDismiss = { showPlayer = false })
     }
 }
 

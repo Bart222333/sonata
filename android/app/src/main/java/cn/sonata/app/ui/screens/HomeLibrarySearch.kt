@@ -12,6 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shuffle
@@ -35,10 +37,13 @@ import cn.sonata.app.ui.components.CoverArt
 import cn.sonata.app.ui.player.PlayerCoordinator
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun HomeScreen(
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onOpenPlayer: () -> Unit = {},
+    onQuickArtists: () -> Unit = {},
+    onQuickPlaylists: () -> Unit = {},
     onDisconnect: () -> Unit
 ) {
     val client = ServerSession.client
@@ -48,18 +53,22 @@ fun HomeScreen(
     var mostPlayed by remember { mutableStateOf<List<Album>>(emptyList()) }
     var stars by remember { mutableStateOf<List<Album>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var refreshing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        if (client == null) return@LaunchedEffect
+    suspend fun loadAll() {
+        if (client == null) return
         val recent = runCatching { client.getAlbumList("recent", 20) }.getOrNull()
         if (recent == null) {
-            error = "无法连接服务器"
+            if (recentlyAdded == null) error = "无法连接服务器"
         } else {
+            error = null
             recentlyAdded = recent
             mostPlayed = runCatching { client.getAlbumList("frequent", 20) }.getOrDefault(emptyList())
             stars = runCatching { client.getAlbumList("starred", 20) }.getOrDefault(emptyList())
         }
     }
+
+    LaunchedEffect(Unit) { loadAll() }
 
     val recentList = recentlyAdded
     if (error != null) {
@@ -79,38 +88,57 @@ fun HomeScreen(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 20.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
-                Text(
-                    "你好",
-                    fontSize = 28.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "你好",
+                        fontSize = 28.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        ServerSession.server.value?.let { "已连接 · ${it.name.ifBlank { "你的音乐服务器" }}" } ?: "",
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
                 IconButton(onClick = { showSettings = true }) {
                     Icon(Icons.Filled.Settings, "服务器设置")
                 }
             }
-            Text(
-                ServerSession.server.value?.let { "已连接 ${it.name.ifBlank { it.url }}" } ?: "",
-                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = {
-                    if (client == null) return@Button
-                    scope.launch {
-                        val songs = runCatching { client.getRandomSongs(50) }.getOrDefault(emptyList())
-                        if (songs.isNotEmpty()) {
-                            PlayerCoordinator.playSongs(songs)
-                            onOpenPlayer()
-                        }
-                    }
-                },
-                modifier = Modifier.padding(horizontal = 16.dp)
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.Shuffle, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("全部随机播放")
+                FilledTonalButton(
+                    onClick = {
+                        if (client == null) return@FilledTonalButton
+                        scope.launch {
+                            val songs = runCatching { client.getRandomSongs(50) }.getOrDefault(emptyList())
+                            if (songs.isNotEmpty()) {
+                                PlayerCoordinator.playSongs(songs)
+                                onOpenPlayer()
+                            }
+                        }
+                    },
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                    modifier = Modifier.height(38.dp)
+                ) {
+                    Icon(Icons.Filled.Shuffle, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("随机播放", fontSize = 13.sp)
+                }
+                AssistChip(
+                    onClick = onQuickArtists,
+                    label = { Text("艺术家", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Filled.Person, null, Modifier.size(16.dp)) }
+                )
+                AssistChip(
+                    onClick = onQuickPlaylists,
+                    label = { Text("歌单", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Filled.QueueMusic, null, Modifier.size(16.dp)) }
+                )
             }
+            Spacer(Modifier.height(4.dp))
         }
         if (recentList.isNotEmpty()) {
             item { SectionHeader("最近添加", Modifier.padding(top = 12.dp)) }
@@ -161,13 +189,14 @@ fun HomeScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
+    initialTab: Int = 0,
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit = {}
 ) {
     val client = ServerSession.client
     val scope = rememberCoroutineScope()
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(initialTab) }
     var albums by remember { mutableStateOf<List<Album>?>(null) }
     var artists by remember { mutableStateOf<List<Artist>?>(null) }
     var playlists by remember { mutableStateOf<List<Playlist>?>(null) }

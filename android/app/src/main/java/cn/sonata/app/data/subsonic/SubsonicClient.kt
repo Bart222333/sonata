@@ -104,7 +104,7 @@ class SubsonicClient(
         .build()
 
     fun coverArtUrl(coverArtId: String, size: Int = 500): String =
-        buildUrl("coverArt.view", mapOf("id" to coverArtId, "size" to size.toString()))
+        buildUrl("getCoverArt.view", mapOf("id" to coverArtId, "size" to size.toString()))
 
     // ---- API calls ----
 

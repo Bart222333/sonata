@@ -66,6 +66,7 @@ fun AlbumDetailScreen(
                     )
                     .padding(20.dp)
             ) {
+                Column {
                 Row(verticalAlignment = Alignment.Bottom) {
                     CoverArt(
                         coverArtId = album.coverArtId,
@@ -112,6 +113,7 @@ fun AlbumDetailScreen(
                         Spacer(Modifier.width(6.dp))
                         Text("随机播放")
                     }
+                }
                 }
             }
         }
