@@ -1,0 +1,179 @@
+package cn.sonata.app.data.subsonic
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Credentials
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
+
+/**
+ * Minimal Subsonic API client (v1.16.1). Works with Navidrome, Gonic,
+ * Airsonic, and Subsonic-compatible servers.
+ */
+class SubsonicClient(
+    val baseUrl: String,
+    val username: String,
+    val password: String,
+    private val client: OkHttpClient = defaultClient()
+) {
+    companion object {
+        const val API_VERSION = "1.16.1"
+        const val CLIENT_NAME = "Sonata"
+
+        val json = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+            coerceInputValues = true
+        }
+
+        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+
+        fun tokenSalt(): String = java.util.UUID.randomUUID().toString().replace("-", "").take(12)
+
+        fun md5Hex(input: String): String =
+            MessageDigest.getInstance("MD5").digest(input.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+    }
+
+    private val normalizedBase: String = baseUrl.trim().trimEnd('/')
+
+    private suspend fun request(path: String, params: Map<String, String> = emptyMap()): JsonObject =
+        withContext(Dispatchers.IO) {
+            val url = buildUrl(path, params)
+            val req = Request.Builder()
+                .url(url)
+                .header("Authorization", Credentials.basic(username, password))
+                .header("User-Agent", "$CLIENT_NAME/1.0")
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw SonataSubsonicException(resp.code, "HTTP ${resp.code}")
+                val body = resp.body?.string() ?: throw SonataSubsonicException(-1, "empty body")
+                val root = json.parseToJsonElement(body).jsonObject
+                val respObj = root["subsonic-response"]?.jsonObject
+                    ?: throw SonataSubsonicException(-1, "bad response")
+                val status = respObj["status"]?.jsonPrimitive?.content
+                if (status != "ok") {
+                    val err = respObj["error"]?.jsonObject
+                    throw SonataSubsonicException(
+                        err?.get("code")?.jsonPrimitive?.content?.toIntOrNull() ?: -1,
+                        err?.get("message")?.jsonPrimitive?.content ?: "unknown error"
+                    )
+                }
+                respObj
+            }
+        }
+
+    private fun buildUrl(path: String, params: Map<String, String>): String {
+        val builder = "$normalizedBase/rest/$path".toHttpUrl().newBuilder()
+        builder.addQueryParameter("u", username)
+        builder.addQueryParameter("v", API_VERSION)
+        builder.addQueryParameter("c", CLIENT_NAME)
+        builder.addQueryParameter("f", "json")
+        params.forEach { (k, v) -> builder.addQueryParameter(k, v) }
+        return builder.build().toString()
+    }
+
+    /** Stream URL with token auth (t/s params) — usable directly by ExoPlayer. */
+    fun streamUrl(songId: String, suffix: String = "mp3"): String {
+        val salt = tokenSalt()
+        val token = md5Hex(password + salt)
+        return buildUrl("stream.view", mapOf(
+            "id" to songId, "t" to token, "s" to salt, "format" to suffix
+        ))
+    }
+
+    /** Authenticated OkHttp client for loading cover art via Coil. */
+    fun authedHttpClient(): OkHttpClient = client.newBuilder()
+        .addInterceptor { chain ->
+            val req = chain.request().newBuilder()
+                .header("Authorization", Credentials.basic(username, password))
+                .build()
+            chain.proceed(req)
+        }
+        .build()
+
+    fun coverArtUrl(coverArtId: String, size: Int = 500): String =
+        buildUrl("coverArt.view", mapOf("id" to coverArtId, "size" to size.toString()))
+
+    // ---- API calls ----
+
+    suspend fun ping(): Boolean { request("ping.view"); return true }
+
+    suspend fun getAlbumList(type: String, size: Int = 20, offset: Int = 0): List<Album> {
+        val obj = request("getAlbumList2.view", mapOf(
+            "type" to type, "size" to size.toString(), "offset" to offset.toString()
+        ))
+        return (obj["albumList2"]?.jsonObject?.get("album") as? JsonArray)
+            ?.map { json.decodeFromJsonElement(SSAlbum.serializer(), it).toDomain() }
+            ?: emptyList()
+    }
+
+    suspend fun getIndexes(size: Int = 1000): List<Artist> {
+        val obj = request("getIndexes.view", mapOf("size" to size.toString()))
+        return (obj["indexes"]?.jsonObject?.get("index") as? JsonArray)
+            ?.flatMap { idx ->
+                ((idx.jsonObject["artist"] as? JsonArray) ?: JsonArray(emptyList()))
+                    .map { json.decodeFromJsonElement(SSArtist.serializer(), it).toDomain() }
+            }
+            ?: emptyList()
+    }
+
+    suspend fun getAlbum(id: String): Pair<Album, List<Song>> {
+        val obj = request("getAlbum.view", mapOf("id" to id))
+        val albumJson = obj["album"]?.jsonObject ?: throw SonataSubsonicException(-1, "no album")
+        val album = json.decodeFromJsonElement(SSAlbum.serializer(), albumJson).toDomain()
+        val songs = (albumJson["song"] as? JsonArray)
+            ?.map { json.decodeFromJsonElement(SSSong.serializer(), it).toDomain() }
+            ?: emptyList()
+        return album to songs
+    }
+
+    suspend fun search3(query: String): SSSearchResult {
+        val obj = request("search3.view", mapOf(
+            "query" to query, "artistCount" to "20", "albumCount" to "20", "songCount" to "50"
+        ))
+        val sr = obj["searchResult3"]?.jsonObject ?: return SSSearchResult()
+        return json.decodeFromJsonElement(SSSearchResult.serializer(), sr)
+    }
+
+    suspend fun getLyrics(artist: String?, title: String): String? {
+        val obj = request("getLyrics.view", buildMap {
+            artist?.let { put("artist", it) }
+            put("title", title)
+        })
+        return obj["lyrics"]?.jsonObject?.get("lyrics")?.jsonPrimitive?.content
+    }
+
+    /**
+     * Navidrome returns structured LRC-ish lyrics via getLyricsBySongId.view.
+     * Falls back to plain getLyrics.view. Returns text lines, each optionally
+     * prefixed with "<ms>\t" for timing.
+     */
+    suspend fun getLyricsForSong(songId: String, artist: String?, title: String): String? {
+        return try {
+            val obj = request("getLyricsBySongId.view", mapOf("id" to songId))
+            obj["lyricsList"]?.jsonObject?.let { list ->
+                (list["lyrics"] as? JsonArray)?.mapNotNull { line ->
+                    val o = line.jsonObject
+                    val start = o["start"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+                    val value = o["value"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                    "$start\t$value"
+                }?.joinToString("\n")
+            }
+        } catch (e: Exception) {
+            getLyrics(artist, title)
+        }
+    }
+}
