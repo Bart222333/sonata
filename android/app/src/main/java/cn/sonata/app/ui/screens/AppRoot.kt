@@ -110,7 +110,11 @@ fun AppRoot() {
             composable(Dest.Home.route) {
                 HomeScreen(
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
-                    onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) }
+                    onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
+                    onDisconnect = {
+                        navController.popBackStack(Dest.Home.route, inclusive = false)
+                        connected = false
+                    }
                 )
             }
             composable(Dest.Library.route) {

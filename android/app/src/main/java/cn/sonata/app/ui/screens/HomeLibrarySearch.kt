@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,8 +28,13 @@ import cn.sonata.app.ui.components.CoverArt
 import cn.sonata.app.ui.player.PlayerCoordinator
 
 @Composable
-fun HomeScreen(onAlbumClick: (String) -> Unit, onArtistClick: (String) -> Unit) {
+fun HomeScreen(
+    onAlbumClick: (String) -> Unit,
+    onArtistClick: (String) -> Unit,
+    onDisconnect: () -> Unit
+) {
     val client = ServerSession.client
+    var showSettings by remember { mutableStateOf(false) }
     var recentlyAdded by remember { mutableStateOf<List<Album>?>(null) }
     var mostPlayed by remember { mutableStateOf<List<Album>>(emptyList()) }
     var stars by remember { mutableStateOf<List<Album>>(emptyList()) }
@@ -60,11 +66,19 @@ fun HomeScreen(onAlbumClick: (String) -> Unit, onArtistClick: (String) -> Unit) 
 
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Text(
-                "你好",
-                fontSize = 28.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp)
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 20.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Text(
+                    "你好",
+                    fontSize = 28.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = { showSettings = true }) {
+                    Icon(Icons.Filled.Settings, "服务器设置")
+                }
+            }
             Text(
                 ServerSession.server.value?.let { "已连接 ${it.name.ifBlank { it.url }}" } ?: "",
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -104,6 +118,16 @@ fun HomeScreen(onAlbumClick: (String) -> Unit, onArtistClick: (String) -> Unit) 
                 }
             }
         }
+    }
+
+    if (showSettings) {
+        ServerSettingsSheet(
+            onDismiss = { showSettings = false },
+            onDisconnect = {
+                showSettings = false
+                onDisconnect()
+            }
+        )
     }
 }
 

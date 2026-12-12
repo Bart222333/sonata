@@ -33,7 +33,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val transparent = android.graphics.Color.TRANSPARENT
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.dark(transparent),
+            navigationBarStyle = androidx.activity.SystemBarStyle.dark(transparent)
+        )
         // Restore the active server session.
         lifecycleScope.launch {
             val data = cn.sonata.app.SonataApp.store.load()

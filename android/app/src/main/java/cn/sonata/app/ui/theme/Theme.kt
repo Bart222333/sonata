@@ -55,7 +55,8 @@ val AppShapes = Shapes()
 
 @Composable
 fun SonataTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    // 音乐 App 统一深色质感（Musiver 风格）；后续可在设置里跟随系统。
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colors = if (darkTheme) DarkColors else LightColors
