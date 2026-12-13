@@ -70,6 +70,12 @@ class PlayerService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        // 只要处于播放或准备播放状态，强制维持前台服务，防止三星 One UI 回收锁屏媒体卡片
+        val keepForeground = startInForegroundRequired || session.player.playWhenReady || session.player.isPlaying
+        super.onUpdateNotification(session, keepForeground)
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = exoPlayer ?: return
         if (!player.playWhenReady || player.mediaItemCount == 0) {

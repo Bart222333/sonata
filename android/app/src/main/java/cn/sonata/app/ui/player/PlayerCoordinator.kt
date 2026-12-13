@@ -1,6 +1,8 @@
 package cn.sonata.app.ui.player
 
+import android.content.Intent
 import android.net.Uri
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -194,10 +196,14 @@ object PlayerCoordinator {
     }
 
     fun playSongs(songs: List<Song>, startIndex: Int = 0) {
-        val p = player ?: return
+        val svc = PlayerService.instance
+        val p = svc?.exoPlayer ?: return
         if (songs.isEmpty()) return
         val items = buildMediaItems(songs)
         if (items.isEmpty()) return
+        runCatching {
+            ContextCompat.startForegroundService(svc, Intent(svc, PlayerService::class.java))
+        }
         val idx = startIndex.coerceIn(0, items.lastIndex)
         scrobbledSongId = null
         _state.value = _state.value.copy(queue = songs, currentIndex = idx)
@@ -209,7 +215,18 @@ object PlayerCoordinator {
         saveQueueSnapshot(0)
     }
 
-    fun togglePlayPause() { player?.let { if (it.isPlaying) it.pause() else it.play() } }
+    fun togglePlayPause() {
+        val svc = PlayerService.instance
+        val p = svc?.exoPlayer ?: return
+        if (p.isPlaying) {
+            p.pause()
+        } else {
+            runCatching {
+                ContextCompat.startForegroundService(svc, Intent(svc, PlayerService::class.java))
+            }
+            p.play()
+        }
+    }
     fun skipToNext() { player?.seekToNextMediaItem() }
     fun skipToPrevious() {
         val p = player ?: return
