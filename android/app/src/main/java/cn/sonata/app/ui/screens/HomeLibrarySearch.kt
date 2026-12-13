@@ -9,13 +9,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shuffle
@@ -250,7 +251,7 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f)
                     )
                     CompactQuickChip(
-                        icon = Icons.Filled.QueueMusic,
+                        icon = Icons.AutoMirrored.Filled.QueueMusic,
                         label = "我的歌单",
                         onClick = onQuickPlaylists,
                         modifier = Modifier.weight(1f)
@@ -387,14 +388,16 @@ fun LibraryScreen(
     initialTab: Int = 0,
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
+    onFolderClick: (String) -> Unit = {},
     onPlaylistClick: (String) -> Unit = {}
 ) {
     val client = ServerSession.client
     val scope = rememberCoroutineScope()
     var tab by remember { mutableIntStateOf(initialTab) }
-    var albums by remember { mutableStateOf<List<Album>?>(null) }
     var artists by remember { mutableStateOf<List<Artist>?>(null) }
+    var folders by remember { mutableStateOf<List<Artist>?>(null) }
     var playlists by remember { mutableStateOf<List<Playlist>?>(null) }
+    var albums by remember { mutableStateOf<List<Album>?>(null) }
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Playlist?>(null) }
     var newPlaylistName by remember { mutableStateOf("") }
@@ -410,18 +413,22 @@ fun LibraryScreen(
     LaunchedEffect(client) {
         if (client == null) return@LaunchedEffect
         error = null
+        // 优先用 getArtists.view（ID3 歌手维度），失败时降级 getIndexes.view
+        val id3Artists = runCatching { client.getArtists() }.getOrNull()
+        val dirIndexes = runCatching { client.getIndexes() }.getOrDefault(emptyList())
+        artists = if (!id3Artists.isNullOrEmpty()) id3Artists else dirIndexes
+        folders = dirIndexes
+        playlists = runCatching { client.getPlaylists() }.getOrDefault(emptyList())
         runCatching { client.getAlbumList("alphabeticalByName", 500) }
             .onSuccess { albums = it }
             .onFailure {
                 error = it.message ?: "加载专辑失败"
                 albums = emptyList()
             }
-        artists = runCatching { client.getIndexes() }.getOrDefault(emptyList())
-        playlists = runCatching { client.getPlaylists() }.getOrDefault(emptyList())
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        // 极简紧凑顶栏 Tab
+        // 极简紧凑顶栏 4 Tab：歌手 / 文件夹 / 歌单 / 专辑
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -429,15 +436,17 @@ fun LibraryScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                LibraryTabItem("专辑", selected = tab == 0) { tab = 0 }
-                LibraryTabItem("艺术家", selected = tab == 1) { tab = 1 }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                LibraryTabItem("歌手", selected = tab == 0) { tab = 0 }
+                LibraryTabItem("文件夹", selected = tab == 1) { tab = 1 }
                 LibraryTabItem("歌单", selected = tab == 2) { tab = 2 }
+                LibraryTabItem("专辑", selected = tab == 3) { tab = 3 }
             }
             val countText = when (tab) {
-                0 -> albums?.size?.let { "$it 张" }
-                1 -> artists?.size?.let { "$it 位" }
-                else -> playlists?.size?.let { "$it 个" }
+                0 -> artists?.size?.let { "$it 位" }
+                1 -> folders?.size?.let { "$it 个" }
+                2 -> playlists?.size?.let { "$it 个" }
+                else -> albums?.size?.let { "$it 张" }
             }
             if (countText != null) {
                 Text(
@@ -454,27 +463,24 @@ fun LibraryScreen(
         )
 
         when {
-            albums == null || (tab == 1 && artists == null) || (tab == 2 && playlists == null) ->
+            (tab == 0 && artists == null) ||
+                (tab == 1 && folders == null) ||
+                (tab == 2 && playlists == null) ||
+                (tab == 3 && albums == null) ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
                 }
-            tab == 0 && error != null && albums.isNullOrEmpty() ->
-                EmptyState("加载失败：$error")
             tab == 0 -> {
-                val list = albums ?: emptyList()
-                if (list.isEmpty()) EmptyState("没有专辑")
-                else LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
-                    items(list, key = { it.id }) { album ->
-                        HiFiAlbumRow(album = album, onClick = { onAlbumClick(album.id) })
-                    }
-                }
-            }
-            tab == 1 -> {
                 val list = artists ?: emptyList()
-                if (list.isEmpty()) EmptyState("没有艺术家")
+                if (list.isEmpty()) EmptyState("没有歌手")
                 else ArtistIndexList(list, onArtistClick)
             }
-            else -> {
+            tab == 1 -> {
+                val list = folders ?: emptyList()
+                if (list.isEmpty()) EmptyState("没有音乐文件夹")
+                else ArtistIndexList(list, onFolderClick)
+            }
+            tab == 2 -> {
                 val list = playlists ?: emptyList()
                 Column(Modifier.fillMaxSize()) {
                     Row(
@@ -598,6 +604,19 @@ fun LibraryScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+            else -> {
+                if (error != null && albums.isNullOrEmpty()) {
+                    EmptyState("加载失败：$error")
+                } else {
+                    val list = albums ?: emptyList()
+                    if (list.isEmpty()) EmptyState("没有专辑")
+                    else LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
+                        items(list, key = { it.id }) { album ->
+                            HiFiAlbumRow(album = album, onClick = { onAlbumClick(album.id) })
                         }
                     }
                 }
@@ -842,7 +861,7 @@ fun SongRow(
                 modifier = Modifier.size(34.dp)
             ) {
                 Icon(
-                    Icons.Filled.PlaylistAdd,
+                    Icons.AutoMirrored.Filled.PlaylistAdd,
                     "添加到歌单",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     modifier = Modifier.size(18.dp)

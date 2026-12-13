@@ -158,6 +158,13 @@ data class Album(
 
 data class Artist(val id: String, val name: String, val coverArtId: String?, val albumCount: Int?)
 
+data class MusicFolderEntry(
+    val id: String,
+    val name: String,
+    val isDir: Boolean,
+    val song: Song? = null
+)
+
 data class Playlist(
     val id: String, val name: String, val songCount: Int?, val duration: Int?, val coverArtId: String?
 )

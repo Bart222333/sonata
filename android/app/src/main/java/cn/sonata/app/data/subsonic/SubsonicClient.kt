@@ -129,6 +129,48 @@ class SubsonicClient(
             ?: emptyList()
     }
 
+    /** ID3 标签维度的全部歌手列表（Navidrome / OpenSubsonic 标准接口） */
+    suspend fun getArtists(): List<Artist> {
+        val obj = request("getArtists.view")
+        return (obj["artists"]?.jsonObject?.get("index") as? JsonArray)
+            ?.flatMap { idx ->
+                ((idx.jsonObject["artist"] as? JsonArray) ?: JsonArray(emptyList()))
+                    .map { json.decodeFromJsonElement(SSArtist.serializer(), it).toDomain() }
+            }
+            ?: emptyList()
+    }
+
+    /** 获取单个 ID3 歌手信息及其名下所有专辑 */
+    suspend fun getArtist(id: String): Pair<Artist, List<Album>> {
+        val obj = request("getArtist.view", mapOf("id" to id))
+        val artistJson = obj["artist"]?.jsonObject ?: throw SonataSubsonicException(-1, "no artist")
+        val artist = json.decodeFromJsonElement(SSArtist.serializer(), artistJson).toDomain()
+        val albums = (artistJson["album"] as? JsonArray)
+            ?.map { json.decodeFromJsonElement(SSAlbum.serializer(), it).toDomain() }
+            ?: emptyList()
+        return artist to albums
+    }
+
+    /** 获取服务器真实文件夹下的子目录与歌曲（1:1 对应 NAS 磁盘目录） */
+    suspend fun getMusicDirectory(id: String): Pair<String, List<MusicFolderEntry>> {
+        val obj = request("getMusicDirectory.view", mapOf("id" to id))
+        val dirJson = obj["directory"]?.jsonObject ?: throw SonataSubsonicException(-1, "no directory")
+        val dirName = dirJson["name"]?.jsonPrimitive?.content ?: "文件夹"
+        val children = (dirJson["child"] as? JsonArray)?.mapNotNull { elem ->
+            val o = elem.jsonObject
+            val childId = o["id"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            val isDir = o["isDir"]?.jsonPrimitive?.content?.equals("true", ignoreCase = true) == true
+            val title = (o["title"] ?: o["name"])?.jsonPrimitive?.content ?: childId
+            if (isDir) {
+                MusicFolderEntry(id = childId, name = title, isDir = true, song = null)
+            } else {
+                val song = json.decodeFromJsonElement(SSSong.serializer(), o).toDomain()
+                MusicFolderEntry(id = childId, name = song.title, isDir = false, song = song)
+            }
+        } ?: emptyList()
+        return dirName to children
+    }
+
     suspend fun getAlbum(id: String): Pair<Album, List<Song>> {
         val obj = request("getAlbum.view", mapOf("id" to id))
         val albumJson = obj["album"]?.jsonObject ?: throw SonataSubsonicException(-1, "no album")

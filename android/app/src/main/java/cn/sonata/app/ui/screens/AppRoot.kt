@@ -56,6 +56,9 @@ sealed class Dest(val route: String) {
     data object PlaylistDetail : Dest("playlist/{playlistId}") {
         fun create(id: String) = "playlist/$id"
     }
+    data object FolderDetail : Dest("folder/{folderId}") {
+        fun create(id: String) = "folder/${android.net.Uri.encode(id)}"
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -151,7 +154,7 @@ fun AppRoot() {
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
                     onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
                     onOpenPlayer = { navController.navigate(Dest.NowPlaying.route) },
-                    onQuickArtists = { navController.navigate(Dest.Library.create(1)) },
+                    onQuickArtists = { navController.navigate(Dest.Library.create(0)) },
                     onQuickPlaylists = { navController.navigate(Dest.Library.create(2)) },
                     onDisconnect = {
                         navController.popBackStack(Dest.Home.route, inclusive = false)
@@ -164,6 +167,7 @@ fun AppRoot() {
                     initialTab = 0,
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
                     onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
+                    onFolderClick = { navController.navigate(Dest.FolderDetail.create(it)) },
                     onPlaylistClick = { navController.navigate(Dest.PlaylistDetail.create(it)) }
                 )
             }
@@ -172,6 +176,7 @@ fun AppRoot() {
                     initialTab = entry.arguments?.getString("tab")?.toIntOrNull() ?: 0,
                     onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
                     onArtistClick = { navController.navigate(Dest.ArtistDetail.create(it)) },
+                    onFolderClick = { navController.navigate(Dest.FolderDetail.create(it)) },
                     onPlaylistClick = { navController.navigate(Dest.PlaylistDetail.create(it)) }
                 )
             }
@@ -196,7 +201,17 @@ fun AppRoot() {
                 ArtistDetailScreen(
                     artistId = artistId,
                     onBack = { navController.popBackStack() },
-                    onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) }
+                    onAlbumClick = { navController.navigate(Dest.AlbumDetail.create(it)) },
+                    onOpenPlayer = { navController.navigate(Dest.NowPlaying.route) }
+                )
+            }
+            composable(Dest.FolderDetail.route) { entry ->
+                val folderId = android.net.Uri.decode(entry.arguments?.getString("folderId") ?: "")
+                FolderDetailScreen(
+                    folderId = folderId,
+                    onBack = { navController.popBackStack() },
+                    onSubFolderClick = { navController.navigate(Dest.FolderDetail.create(it)) },
+                    onOpenPlayer = { navController.navigate(Dest.NowPlaying.route) }
                 )
             }
             composable(Dest.PlaylistDetail.route) { entry ->
