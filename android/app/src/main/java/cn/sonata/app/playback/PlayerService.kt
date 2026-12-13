@@ -1,23 +1,20 @@
 package cn.sonata.app.playback
 
-import android.app.Notification
+import android.app.PendingIntent
 import android.content.Intent
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import com.google.common.util.concurrent.ListenableFuture
-import com.google.common.util.concurrent.SettableFuture
+import cn.sonata.app.ui.MainActivity
 
 /**
- * Media3 playback service. Owns the ExoPlayer instance; the UI binds via
- * [controller].
+ * Media3 playback service. Owns the ExoPlayer & MediaSession so system
+ * notification shade and lock-screen media controls work natively.
  */
 @OptIn(UnstableApi::class)
 class PlayerService : MediaSessionService() {
@@ -35,6 +32,10 @@ class PlayerService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+
+        // 使用 Media3 标准媒体通知提供器（自带 MediaStyle、锁屏显示、封面与切歌按钮）
+        setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build())
+
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -46,35 +47,25 @@ class PlayerService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
         exoPlayer = player
-        mediaSession = MediaSession.Builder(this, player).build()
+
+        val launchIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val sessionActivity = PendingIntent.getActivity(
+            this,
+            0,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val session = MediaSession.Builder(this, player)
+            .setSessionActivity(sessionActivity)
+            .build()
+        mediaSession = session
+        addSession(session)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        ensureChannel()
-        @Suppress("MissingPermission")
-        runCatching { startForeground(1, buildNotification()) }
-        return super.onStartCommand(intent, flags, startId)
-    }
-
-    private fun ensureChannel() {
-        val channel = android.app.NotificationChannel(
-            "playback", "Playback", android.app.NotificationManager.IMPORTANCE_LOW
-        )
-        (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager)
-            .createNotificationChannel(channel)
-    }
-
-    private fun buildNotification(): Notification {
-        val player = exoPlayer
-        val builder = androidx.core.app.NotificationCompat.Builder(this, "playback")
-            .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Sonata")
-            .setContentText(player?.mediaMetadata?.title?.toString() ?: "")
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
-        return builder.build()
-    }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = exoPlayer ?: return
@@ -85,7 +76,11 @@ class PlayerService : MediaSessionService() {
     }
 
     override fun onDestroy() {
-        mediaSession?.run { player.release(); release(); this@PlayerService.exoPlayer = null }
+        mediaSession?.run {
+            player.release()
+            release()
+            this@PlayerService.exoPlayer = null
+        }
         mediaSession = null
         instance = null
         super.onDestroy()
