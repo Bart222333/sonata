@@ -78,42 +78,64 @@ fun AppRoot() {
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Column {
                 if (hasQueue && showBottomBar) {
                     MiniPlayer(onExpand = { navController.navigate(Dest.NowPlaying.route) })
                 }
                 if (showBottomBar) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.background
+                    Surface(
+                        color = MaterialTheme.colorScheme.background,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        NavigationBarItem(
-                            selected = currentRoute == Dest.Home.route,
-                            onClick = { navController.navigate(Dest.Home.route) { popUpTo(Dest.Home.route) { inclusive = true } } },
-                            icon = { Icon(Icons.Filled.Home, null) },
-                            label = { Text("首页", fontSize = 11.sp) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                        Column {
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                             )
-                        )
-                        NavigationBarItem(
-                            selected = currentRoute?.startsWith("library") == true,
-                            onClick = { navController.navigate(Dest.Library.create(0)) { popUpTo(Dest.Home.route) } },
-                            icon = { Icon(Icons.Filled.LibraryMusic, null) },
-                            label = { Text("曲库", fontSize = 11.sp) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                            )
-                        )
-                        NavigationBarItem(
-                            selected = currentRoute == Dest.Search.route,
-                            onClick = { navController.navigate(Dest.Search.route) { popUpTo(Dest.Home.route) } },
-                            icon = { Icon(Icons.Filled.Search, null) },
-                            label = { Text("搜索", fontSize = 11.sp) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                            )
-                        )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .height(50.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CompactNavTab(
+                                    label = "首页",
+                                    icon = Icons.Filled.Home,
+                                    selected = currentRoute == Dest.Home.route,
+                                    onClick = {
+                                        navController.navigate(Dest.Home.route) {
+                                            popUpTo(Dest.Home.route) { inclusive = true }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                CompactNavTab(
+                                    label = "曲库",
+                                    icon = Icons.Filled.LibraryMusic,
+                                    selected = currentRoute?.startsWith("library") == true,
+                                    onClick = {
+                                        navController.navigate(Dest.Library.create(0)) {
+                                            popUpTo(Dest.Home.route)
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                CompactNavTab(
+                                    label = "搜索",
+                                    icon = Icons.Filled.Search,
+                                    selected = currentRoute == Dest.Search.route,
+                                    onClick = {
+                                        navController.navigate(Dest.Search.route) {
+                                            popUpTo(Dest.Home.route)
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -193,12 +215,122 @@ fun AppRoot() {
 }
 
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier) {
-    Text(
-        title,
-        fontSize = 20.sp, fontWeight = FontWeight.Bold,
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-    )
+private fun CompactNavTab(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clickableNoRipple(onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(
+            label,
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = tint
+        )
+    }
+}
+
+@Composable
+fun SectionHeader(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            title,
+            fontSize = 12.sp,
+            letterSpacing = 1.1.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                subtitle,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+/** 纯文字高密度专辑列表行（Hi-Fi 极简风） */
+@Composable
+fun HiFiAlbumRow(
+    album: Album,
+    onClick: () -> Unit,
+    trailingAction: (@Composable () -> Unit)? = null
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    album.name,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(2.dp))
+                val meta = listOfNotNull(
+                    album.artist?.takeIf { it.isNotBlank() },
+                    album.year?.takeIf { it.isNotBlank() },
+                    album.songCount?.takeIf { it > 0 }?.let { "$it 首" }
+                ).joinToString(" · ")
+                if (meta.isNotEmpty()) {
+                    Text(
+                        meta,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (trailingAction != null) {
+                trailingAction()
+            } else {
+                val badge = album.duration?.takeIf { it > 0 }?.let { formatDuration(it) }
+                if (badge != null) {
+                    Text(
+                        badge,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 10.dp)
+                    )
+                }
+            }
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+        )
+    }
 }
 
 @Composable
@@ -225,24 +357,45 @@ fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier) 
 
 @Composable
 fun ArtistRow(artist: Artist, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickableNoRipple(onClick).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
-        CoverArt(
-            coverArtId = artist.coverArtId,
-            contentDescription = artist.name,
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(28.dp)),
-            placeholderSeedText = artist.name
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(artist.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                artist.name,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
             artist.albumCount?.let {
-                Text("$it 张专辑", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "$it 张专辑",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 6.dp)
+                )
             }
+            Icon(
+                Icons.Filled.ChevronRight,
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                modifier = Modifier.size(18.dp)
+            )
         }
-        Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f)
+        )
     }
 }
 

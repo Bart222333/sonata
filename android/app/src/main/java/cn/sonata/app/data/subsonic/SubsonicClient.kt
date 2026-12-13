@@ -146,6 +146,13 @@ class SubsonicClient(
             ?: emptyList()
     }
 
+    suspend fun getStarredSongs(): List<Song> {
+        val obj = request("getStarred2.view")
+        return (obj["starred2"]?.jsonObject?.get("song") as? JsonArray)
+            ?.map { json.decodeFromJsonElement(SSSong.serializer(), it).toDomain() }
+            ?: emptyList()
+    }
+
     suspend fun getPlaylists(): List<Playlist> {
         val obj = request("getPlaylists.view")
         return (obj["playlists"]?.jsonObject?.get("playlist") as? JsonArray)

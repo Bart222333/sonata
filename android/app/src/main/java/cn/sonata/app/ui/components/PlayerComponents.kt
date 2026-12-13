@@ -99,61 +99,114 @@ fun MiniPlayer(onExpand: () -> Unit) {
         (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
-        tonalElevation = 3.dp,
-        modifier = Modifier.fillMaxWidth()
+    val qualityTag = remember(song.id) { formatAudioBadge(song) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
-        Column {
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(2.5.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = Color.Transparent,
-                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
-            )
-            Row(
-                Modifier
-                    .clickableExpanded(onExpand)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CoverArt(
-                    coverArtId = song.coverArtId,
-                    contentDescription = song.title,
-                    modifier = Modifier.size(44.dp),
-                    rounded = 6,
-                    placeholderSeedText = song.artist?.takeIf { it.isNotBlank() }
-                        ?: song.albumArtist?.takeIf { it.isNotBlank() }
-                        ?: song.album?.takeIf { it.isNotBlank() }
-                        ?: song.title,
-                    forcePlaceholder = song.artist.isNullOrBlank() && song.albumArtist.isNullOrBlank()
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(14.dp),
+            border = androidx.compose.foundation.BorderStroke(
+                0.8.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(2.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = Color.Transparent,
+                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                 )
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        song.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        fontSize = 14.sp, fontWeight = FontWeight.Medium
+                Row(
+                    Modifier
+                        .clickableExpanded(onExpand)
+                        .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CoverArt(
+                        coverArtId = song.coverArtId,
+                        contentDescription = song.title,
+                        modifier = Modifier.size(34.dp),
+                        rounded = 6,
+                        placeholderSeedText = song.artist?.takeIf { it.isNotBlank() }
+                            ?: song.albumArtist?.takeIf { it.isNotBlank() }
+                            ?: song.album?.takeIf { it.isNotBlank() }
+                            ?: song.title,
+                        forcePlaceholder = song.artist.isNullOrBlank() && song.albumArtist.isNullOrBlank()
                     )
-                    Text(
-                        song.artist ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(onClick = { PlayerCoordinator.togglePlayPause() }) {
-                    Icon(
-                        if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (state.isPlaying) "暂停" else "播放",
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-                IconButton(onClick = { PlayerCoordinator.skipToNext() }) {
-                    Icon(Icons.Filled.SkipNext, "下一曲")
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            song.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            val artistText = song.artist?.takeIf { it.isNotBlank() } ?: "未知艺术家"
+                            Text(
+                                artistText, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                fontSize = 11.sp, lineHeight = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (qualityTag != null) {
+                                Text(
+                                    "· $qualityTag",
+                                    maxLines = 1,
+                                    fontSize = 10.sp,
+                                    lineHeight = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                    IconButton(
+                        onClick = { PlayerCoordinator.togglePlayPause() },
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Icon(
+                            if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (state.isPlaying) "暂停" else "播放",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { PlayerCoordinator.skipToNext() },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(Icons.Filled.SkipNext, "下一曲", modifier = Modifier.size(22.dp))
+                    }
                 }
             }
         }
     }
+}
+
+/** 格式化单曲极简音质徽章（如 24bit/96kHz、FLAC、320k） */
+fun formatAudioBadge(song: cn.sonata.app.data.subsonic.Song): String? {
+    val suffix = song.suffix?.uppercase()?.takeIf { it.isNotBlank() }
+    val depth = song.bitDepth
+    val rate = song.samplingRate
+    if (depth != null && depth >= 24 && rate != null && rate > 0) {
+        val khz = if (rate % 1000 == 0) "${rate / 1000}kHz" else "%.1fkHz".format(rate / 1000f)
+        return "${depth}bit/$khz"
+    }
+    if (suffix in listOf("FLAC", "ALAC", "WAV", "AIFF", "DSF", "DFF", "APE")) {
+        return suffix
+    }
+    val br = song.bitRate
+    if (suffix != null && br != null && br > 0) return "$suffix ${br}k"
+    return suffix ?: br?.let { "${it}k" }
 }
 
 @Composable
