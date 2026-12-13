@@ -18,6 +18,26 @@ struct Artist: Identifiable, Hashable {
     let albumCount: Int?
 }
 
+struct Playlist: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let songCount: Int?
+    let duration: Int?
+    let coverArtId: String?
+}
+
+struct FolderDestination: Identifiable, Hashable {
+    let id: String
+    let name: String
+}
+
+struct MusicFolderEntry: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let isDir: Bool
+    let song: Song?
+}
+
 struct Song: Identifiable, Hashable {
     let id: String
     let title: String
@@ -28,8 +48,34 @@ struct Song: Identifiable, Hashable {
     let year: String?
     let duration: Int?
     let coverArtId: String?
+    var isStarred: Bool = false
+    var suffix: String? = nil
+    var bitRate: Int? = nil
+    var bitDepth: Int? = nil
+    var samplingRate: Int? = nil
 
-    var displayArtist: String { artist ?? albumArtist ?? "" }
+    var displayArtist: String {
+        if let a = artist, !a.isEmpty { return a }
+        if let aa = albumArtist, !aa.isEmpty { return aa }
+        return ""
+    }
+
+    var audioBadge: String? {
+        let ext = suffix?.uppercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        if let depth = bitDepth, depth >= 24, let rate = samplingRate, rate > 0 {
+            let khz = rate % 1000 == 0 ? "\(rate / 1000)kHz" : String(format: "%.1fkHz", Double(rate) / 1000.0)
+            return "\(depth)bit/\(khz)"
+        }
+        if let ext, ["FLAC", "ALAC", "WAV", "AIFF", "DSF", "DFF", "APE"].contains(ext) {
+            return ext
+        }
+        if let ext, !ext.isEmpty, let br = bitRate, br > 0 {
+            return "\(ext) \(br)k"
+        }
+        if let ext, !ext.isEmpty { return ext }
+        if let br = bitRate, br > 0 { return "\(br)k" }
+        return nil
+    }
 }
 
 struct LrcLine: Identifiable, Hashable {

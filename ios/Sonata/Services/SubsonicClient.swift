@@ -133,6 +133,90 @@ actor SubsonicClient {
         return out
     }
 
+    func getArtists() async throws -> [Artist] {
+        let body = try await request("getArtists.view")
+        let artists = body["artists"] as? [String: Any]
+        var out: [Artist] = []
+        for index in Self.arr(artists, "index") {
+            for a in Self.arr(index, "artist") { out.append(Self.parseArtist(a)) }
+        }
+        return out
+    }
+
+    func getArtist(id: String) async throws -> (Artist, [Album]) {
+        let body = try await request("getArtist.view", params: ["id": id])
+        guard let artistJson = body["artist"] as? [String: Any] else {
+            throw APIError(code: -1, message: "歌手不存在")
+        }
+        let artist = Self.parseArtist(artistJson)
+        let albums = Self.arr(artistJson, "album").map { Self.parseAlbum($0) }
+        return (artist, albums)
+    }
+
+    func getMusicDirectory(id: String) async throws -> (String, [MusicFolderEntry]) {
+        let body = try await request("getMusicDirectory.view", params: ["id": id])
+        guard let dirJson = body["directory"] as? [String: Any] else {
+            throw APIError(code: -1, message: "目录不存在")
+        }
+        let dirName = Self.str(dirJson, "name") ?? "文件夹"
+        let entries: [MusicFolderEntry] = Self.arr(dirJson, "child").compactMap { o in
+            guard let childId = Self.str(o, "id") else { return nil }
+            let isDirVal = Self.str(o, "isDir")?.lowercased() == "true" || (o["isDir"] as? Bool) == true
+            let title = Self.str(o, "title") ?? Self.str(o, "name") ?? childId
+            if isDirVal {
+                return MusicFolderEntry(id: childId, name: title, isDir: true, song: nil)
+            } else {
+                let song = Self.parseSong(o)
+                return MusicFolderEntry(id: childId, name: song.title, isDir: false, song: song)
+            }
+        }
+        return (dirName, entries)
+    }
+
+    func getRandomSongs(size: Int = 30) async throws -> [Song] {
+        let body = try await request("getRandomSongs.view", params: ["size": String(size)])
+        let list = body["randomSongs"] as? [String: Any]
+        return Self.arr(list, "song").map { Self.parseSong($0) }
+    }
+
+    func getStarredSongs() async throws -> [Song] {
+        let body = try await request("getStarred2.view")
+        let list = body["starred2"] as? [String: Any]
+        return Self.arr(list, "song").map { Self.parseSong($0) }
+    }
+
+    func getPlaylists() async throws -> [Playlist] {
+        let body = try await request("getPlaylists.view")
+        let list = body["playlists"] as? [String: Any]
+        return Self.arr(list, "playlist").map { Self.parsePlaylist($0) }
+    }
+
+    func getPlaylist(id: String) async throws -> (Playlist, [Song]) {
+        let body = try await request("getPlaylist.view", params: ["id": id])
+        guard let plJson = body["playlist"] as? [String: Any] else {
+            throw APIError(code: -1, message: "歌单不存在")
+        }
+        let pl = Self.parsePlaylist(plJson)
+        let songs = Self.arr(plJson, "entry").map { Self.parseSong($0) }
+        return (pl, songs)
+    }
+
+    func createPlaylist(name: String) async throws {
+        _ = try await request("createPlaylist.view", params: ["name": name])
+    }
+
+    func renamePlaylist(id: String, name: String) async throws {
+        _ = try await request("updatePlaylist.view", params: ["playlistId": id, "name": name])
+    }
+
+    func deletePlaylist(id: String) async throws {
+        _ = try await request("deletePlaylist.view", params: ["id": id])
+    }
+
+    func setStarred(_ starred: Bool, songId: String) async throws {
+        _ = try await request(starred ? "star.view" : "unstar.view", params: ["id": songId])
+    }
+
     func getAlbum(id: String) async throws -> (Album, [Song]) {
         let body = try await request("getAlbum.view", params: ["id": id])
         guard let albumJson = body["album"] as? [String: Any] else {
@@ -214,6 +298,16 @@ actor SubsonicClient {
         )
     }
 
+    static func parsePlaylist(_ j: [String: Any]) -> Playlist {
+        Playlist(
+            id: str(j, "id") ?? "",
+            name: str(j, "name") ?? "",
+            songCount: int(j, "songCount"),
+            duration: int(j, "duration"),
+            coverArtId: str(j, "coverArt")
+        )
+    }
+
     static func parseSong(_ j: [String: Any]) -> Song {
         Song(
             id: str(j, "id") ?? "",
@@ -224,7 +318,12 @@ actor SubsonicClient {
             track: int(j, "track"),
             year: str(j, "year"),
             duration: int(j, "duration"),
-            coverArtId: str(j, "coverArt")
+            coverArtId: str(j, "coverArt"),
+            isStarred: !(str(j, "starred") ?? "").isEmpty,
+            suffix: str(j, "suffix"),
+            bitRate: int(j, "bitRate"),
+            bitDepth: int(j, "bitDepth"),
+            samplingRate: int(j, "samplingRate")
         )
     }
 }

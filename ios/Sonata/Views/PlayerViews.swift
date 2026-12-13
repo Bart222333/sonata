@@ -6,49 +6,81 @@ struct MiniPlayerBar: View {
     @EnvironmentObject private var playback: PlaybackManager
     let onExpand: () -> Void
 
+    private var progress: CGFloat {
+        guard playback.state.durationMs > 0 else { return 0 }
+        return min(max(CGFloat(playback.state.positionMs) / CGFloat(playback.state.durationMs), 0), 1)
+    }
+
     var body: some View {
         if let song = playback.state.queue[safe: playback.state.currentIndex] {
-            Button(action: onExpand) {
-                HStack(spacing: 12) {
-                    CoverImage(
-                        coverArtId: song.coverArtId,
-                        size: 42,
-                        cornerRadius: 6,
-                        seedText: song.artFallbackSeed,
-                        forcePlaceholder: !song.hasArtistMetadata
-                    )
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(song.title)
-                            .font(.footnote.weight(.medium))
-                            .lineLimit(1)
-                        Text(song.displayArtist)
-                            .font(.caption2)
-                            .foregroundStyle(Color.sonataTextSecondary)
-                            .lineLimit(1)
+            VStack(spacing: 0) {
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Color.clear
+                        Color.sonataAccent.frame(width: geo.size.width * progress)
                     }
-                    Spacer()
-                    Button {
-                        playback.togglePlayPause()
-                    } label: {
-                        Image(systemName: playback.state.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.body)
-                            .frame(width: 36, height: 36)
-                    }
-                    .buttonStyle(.plain)
-                    Button {
-                        playback.skipToNext()
-                    } label: {
-                        Image(systemName: "forward.fill")
-                            .font(.body)
-                            .frame(width: 30, height: 36)
-                    }
-                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(.ultraThinMaterial)
+                .frame(height: 2)
+
+                Button(action: onExpand) {
+                    HStack(spacing: 10) {
+                        CoverImage(
+                            coverArtId: song.coverArtId,
+                            size: 34,
+                            cornerRadius: 6,
+                            seedText: song.artFallbackSeed,
+                            forcePlaceholder: !song.hasArtistMetadata
+                        )
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(song.title)
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                            HStack(spacing: 4) {
+                                Text(song.displayArtist.isEmpty ? "未知歌手" : song.displayArtist)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Color.sonataTextSecondary.opacity(0.85))
+                                    .lineLimit(1)
+                                if let badge = song.audioBadge {
+                                    Text("· \(badge)")
+                                        .font(.system(size: 10.5, weight: .medium))
+                                        .foregroundStyle(Color.sonataAccent)
+                                        .lineLimit(1)
+                                }
+                            }
+                        }
+                        Spacer()
+                        Button {
+                            playback.togglePlayPause()
+                        } label: {
+                            Image(systemName: playback.state.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.system(size: 17))
+                                .frame(width: 34, height: 34)
+                        }
+                        .buttonStyle(.plain)
+                        Button {
+                            playback.skipToNext()
+                        } label: {
+                            Image(systemName: "forward.fill")
+                                .font(.system(size: 15))
+                                .frame(width: 30, height: 34)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .background(Color.sonataSurfaceHigh, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(Color.white.opacity(0.08), lineWidth: 0.8)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Color.sonataBackground)
         }
     }
 }

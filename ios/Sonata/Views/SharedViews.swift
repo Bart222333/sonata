@@ -52,63 +52,164 @@ struct AlbumCardView: View {
     }
 }
 
+struct SectionHeaderView: View {
+    let title: String
+    var subtitle: String? = nil
+
+    var body: some View {
+        HStack {
+            HStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(Color.sonataAccent)
+                    .frame(width: 3, height: 14)
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.primary)
+            }
+            Spacer()
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.sonataTextSecondary.opacity(0.8))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+}
+
+struct HiFiAlbumRowView: View {
+    let album: Album
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(album.name)
+                        .font(.system(size: 15.5, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    let meta = [
+                        album.artist?.isEmpty == false ? album.artist : nil,
+                        album.year?.isEmpty == false ? album.year : nil,
+                        album.songCount.flatMap { $0 > 0 ? "\($0) 首" : nil }
+                    ].compactMap { $0 }.joined(separator: " · ")
+                    if !meta.isEmpty {
+                        Text(meta)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Color.sonataTextSecondary.opacity(0.85))
+                            .lineLimit(1)
+                    }
+                }
+                Spacer()
+                if let duration = album.duration, duration > 0 {
+                    Text(SongRowView.formatDuration(duration))
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.sonataTextSecondary.opacity(0.75))
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            Divider()
+                .overlay(Color.white.opacity(0.08))
+                .padding(.horizontal, 16)
+        }
+    }
+}
+
 struct ArtistRowView: View {
     let artist: Artist
     var body: some View {
-        HStack(spacing: 12) {
-            CoverImage(coverArtId: artist.coverArtId, size: 52, cornerRadius: 26, seedText: artist.name)
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
                 Text(artist.name)
-                    .font(.body.weight(.medium))
+                    .font(.system(size: 15.5, weight: .medium))
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
-                if let count = artist.albumCount {
+                Spacer()
+                if let count = artist.albumCount, count > 0 {
                     Text("\(count) 张专辑")
-                        .font(.caption)
-                        .foregroundStyle(Color.sonataTextSecondary)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Color.sonataTextSecondary.opacity(0.8))
                 }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.sonataTextSecondary.opacity(0.55))
             }
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(Color.sonataTextSecondary)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            Divider()
+                .overlay(Color.white.opacity(0.08))
+                .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 7)
     }
 }
 
 struct SongRowView: View {
+    @EnvironmentObject private var playback: PlaybackManager
     let song: Song
     var index: Int? = nil
+    var showAlbum: Bool = false
     var onTap: () -> Void
+
+    private var isCurrent: Bool {
+        playback.state.queue[safe: playback.state.currentIndex]?.id == song.id
+    }
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 12) {
-                if let index {
-                    Text("\(index + 1)")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.sonataTextSecondary)
-                        .frame(width: 24, alignment: .leading)
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    if let index {
+                        Text(isCurrent ? "▶" : "\(index + 1)")
+                            .font(.system(size: 13, weight: isCurrent ? .bold : .regular))
+                            .foregroundStyle(isCurrent ? Color.sonataAccent : Color.sonataTextSecondary.opacity(0.7))
+                            .frame(width: 24, alignment: .leading)
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(song.title)
+                            .font(.system(size: 15.5, weight: isCurrent ? .semibold : .medium))
+                            .foregroundStyle(isCurrent ? Color.sonataAccent : Color.primary)
+                            .lineLimit(1)
+                        let sub: String = {
+                            if showAlbum {
+                                return [
+                                    song.displayArtist.isEmpty ? nil : song.displayArtist,
+                                    song.album?.isEmpty == false ? song.album : nil
+                                ].compactMap { $0 }.joined(separator: " · ")
+                            } else {
+                                return song.displayArtist
+                            }
+                        }()
+                        if !sub.isEmpty {
+                            Text(sub)
+                                .font(.system(size: 13))
+                                .foregroundStyle(Color.sonataTextSecondary.opacity(0.85))
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer()
+                    if let badge = song.audioBadge {
+                        Text(badge)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Color.sonataAccent)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(Color.sonataAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: 4))
+                    }
+                    if let duration = song.duration {
+                        Text(Self.formatDuration(duration))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.sonataTextSecondary.opacity(0.75))
+                    }
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(song.title)
-                        .font(.body)
-                        .lineLimit(1)
-                    Text([song.artist, song.album].compactMap { $0 }.joined(separator: " · "))
-                        .font(.caption)
-                        .foregroundStyle(Color.sonataTextSecondary)
-                        .lineLimit(1)
-                }
-                Spacer()
-                if let duration = song.duration {
-                    Text(Self.formatDuration(duration))
-                        .font(.caption)
-                        .foregroundStyle(Color.sonataTextSecondary)
-                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 11)
+                Divider()
+                    .overlay(Color.white.opacity(0.08))
+                    .padding(.horizontal, 16)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 9)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
