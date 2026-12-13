@@ -54,34 +54,30 @@ fun HomeScreen(
     val client = ServerSession.client
     val scope = rememberCoroutineScope()
     var showSettings by remember { mutableStateOf(false) }
-    var recentlyAdded by remember { mutableStateOf<List<Album>?>(null) }
-    var mostPlayed by remember { mutableStateOf<List<Album>>(emptyList()) }
     var starredSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
-    var quickSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
+    var discoverSongs by remember { mutableStateOf<List<Song>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
     suspend fun loadAll() {
         if (client == null) return
-        val recent = runCatching { client.getAlbumList("recent", 12) }.getOrNull()
-        if (recent == null) {
-            if (recentlyAdded == null) error = "无法连接服务器"
+        val random = runCatching { client.getRandomSongs(30) }.getOrNull()
+        if (random == null) {
+            if (discoverSongs == null) error = "无法连接服务器"
         } else {
             error = null
-            recentlyAdded = recent
-            mostPlayed = runCatching { client.getAlbumList("frequent", 10) }.getOrDefault(emptyList())
+            discoverSongs = random
             starredSongs = runCatching { client.getStarredSongs() }.getOrDefault(emptyList())
-            quickSongs = runCatching { client.getRandomSongs(10) }.getOrDefault(emptyList())
         }
     }
 
     LaunchedEffect(Unit) { loadAll() }
 
-    val recentList = recentlyAdded
+    val songFeed = discoverSongs
     if (error != null) {
         EmptyState(error!!)
         return
     }
-    if (recentList == null) {
+    if (songFeed == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
         }
@@ -94,35 +90,34 @@ fun HomeScreen(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 20.dp)
     ) {
-        // 紧凑单行 Hi-Fi 顶栏
+        // 紧凑单行顶栏
         item {
             Column(Modifier.fillMaxWidth().statusBarsPadding()) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Text(
+                        "Sonata",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.3.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.width(8.dp))
                     Box(
                         Modifier
-                            .size(7.dp)
+                            .size(6.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary)
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "SONATA · HI-FI",
-                        fontSize = 13.sp,
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 1.2.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         serverName,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -141,7 +136,7 @@ fun HomeScreen(
                 }
                 HorizontalDivider(
                     thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
                 )
             }
         }
@@ -239,14 +234,14 @@ fun HomeScreen(
                     }
                 }
 
-                // 第二排紧凑快捷标签（艺术家 / 歌单）
+                // 第二排紧凑快捷标签（歌手 / 歌单）
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     CompactQuickChip(
                         icon = Icons.Filled.Person,
-                        label = "艺术家索引",
+                        label = "歌手索引",
                         onClick = onQuickArtists,
                         modifier = Modifier.weight(1f)
                     )
@@ -260,79 +255,81 @@ fun HomeScreen(
             }
         }
 
-        // RECENT / 最近入库（纯文字高密度卡片行，带直播按钮）
-        if (recentList.isNotEmpty()) {
+        // 红心单曲（仅显示歌曲名与歌手）
+        if (starredSongs.isNotEmpty()) {
             item {
                 SectionHeader(
-                    title = "RECENT / 最近入库",
-                    subtitle = "${recentList.size} 张",
+                    title = "红心单曲",
+                    subtitle = "${starredSongs.size} 首",
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
-            items(recentList.take(5), key = { "recent_${it.id}" }) { album ->
-                HiFiAlbumRow(
-                    album = album,
-                    onClick = { onAlbumClick(album.id) },
-                    trailingAction = {
-                        IconButton(
-                            onClick = {
-                                if (client == null) return@IconButton
-                                scope.launch {
-                                    val pair = runCatching { client.getAlbum(album.id) }.getOrNull()
-                                    if (pair != null && pair.second.isNotEmpty()) {
-                                        PlayerCoordinator.playSongs(pair.second)
-                                        onOpenPlayer()
-                                    }
-                                }
-                            },
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                Icons.Filled.PlayArrow,
-                                contentDescription = "播放专辑",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                )
-            }
-        }
-
-        // 推荐 / 红心单曲流（高密度带音质徽章）
-        val featuredSongs = if (starredSongs.isNotEmpty()) starredSongs.take(8) else quickSongs.take(8)
-        if (featuredSongs.isNotEmpty()) {
-            item {
-                SectionHeader(
-                    title = if (starredSongs.isNotEmpty()) "STARRED / 红心单曲" else "DISCOVER / 随选无损",
-                    subtitle = "点击即播",
-                    modifier = Modifier.padding(top = 14.dp)
-                )
-            }
-            items(featuredSongs.indices.toList(), key = { "home_song_${featuredSongs[it].id}" }) { idx ->
-                val song = featuredSongs[idx]
+            items(starredSongs.take(10).indices.toList(), key = { "star_${starredSongs[it].id}" }) { idx ->
+                val song = starredSongs[idx]
                 SongRow(
                     song = song,
                     onClick = {
-                        PlayerCoordinator.playSongs(featuredSongs, idx)
+                        PlayerCoordinator.playSongs(starredSongs, idx)
                         onOpenPlayer()
                     },
-                    showIndex = false
+                    showIndex = false,
+                    showAlbum = false
                 )
             }
         }
 
-        // FREQUENT / 常播放专辑（纯文字高密度行）
-        if (mostPlayed.isNotEmpty()) {
+        // 随选无损单曲流（仅显示歌曲名与歌手，右上角支持一键换一批）
+        if (songFeed.isNotEmpty()) {
             item {
-                SectionHeader(
-                    title = "FREQUENT / 常播专辑",
-                    subtitle = "${mostPlayed.size} 张",
-                    modifier = Modifier.padding(top = 14.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = if (starredSongs.isNotEmpty()) 14.dp else 4.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .width(3.dp)
+                                .height(14.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "随选单曲",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Text(
+                        "换一批",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            if (client == null) return@clickable
+                            scope.launch {
+                                val next = runCatching { client.getRandomSongs(30) }.getOrNull()
+                                if (!next.isNullOrEmpty()) discoverSongs = next
+                            }
+                        }
+                    )
+                }
             }
-            items(mostPlayed.take(6), key = { "freq_${it.id}" }) { album ->
-                HiFiAlbumRow(album = album, onClick = { onAlbumClick(album.id) })
+            items(songFeed.indices.toList(), key = { "feed_${it}_${songFeed[it].id}" }) { idx ->
+                val song = songFeed[idx]
+                SongRow(
+                    song = song,
+                    onClick = {
+                        PlayerCoordinator.playSongs(songFeed, idx)
+                        onOpenPlayer()
+                    },
+                    showIndex = false,
+                    showAlbum = false
+                )
             }
         }
     }
@@ -451,9 +448,8 @@ fun LibraryScreen(
             if (countText != null) {
                 Text(
                     countText,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                 )
             }
         }
@@ -491,10 +487,10 @@ fun LibraryScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "PLAYLISTS / 我的歌单",
-                            fontSize = 11.sp,
-                            letterSpacing = 1.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            "我的歌单",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Surface(
                             onClick = {
@@ -744,7 +740,7 @@ fun SearchScreen(
                 LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                     if (r.song.isNotEmpty()) {
                         val songs = r.song.map { it.toDomain() }
-                        item { SectionHeader("SONGS / 歌曲", "${songs.size} 首") }
+                        item { SectionHeader("歌曲", "${songs.size} 首") }
                         items(songs, key = { "s_${it.id}" }) { song ->
                             SongRow(
                                 song = song,
@@ -758,14 +754,14 @@ fun SearchScreen(
                     }
                     if (r.album.isNotEmpty()) {
                         val albums = r.album.map { it.toDomain() }
-                        item { SectionHeader("ALBUMS / 专辑", "${albums.size} 张", Modifier.padding(top = 10.dp)) }
+                        item { SectionHeader("专辑", "${albums.size} 张", Modifier.padding(top = 10.dp)) }
                         items(albums, key = { "a_${it.id}" }) { album ->
                             HiFiAlbumRow(album = album, onClick = { onAlbumClick(album.id) })
                         }
                     }
                     if (r.artist.isNotEmpty()) {
                         val artists = r.artist.map { it.toDomain() }
-                        item { SectionHeader("ARTISTS / 艺术家", "${artists.size} 位", Modifier.padding(top = 10.dp)) }
+                        item { SectionHeader("歌手", "${artists.size} 位", Modifier.padding(top = 10.dp)) }
                         items(artists, key = { "ar_${it.id}" }) { artist ->
                             ArtistRow(artist) { onArtistClick(artist.id) }
                         }
@@ -781,7 +777,8 @@ fun SongRow(
     song: Song,
     onClick: () -> Unit,
     showIndex: Boolean = true,
-    index: Int? = null
+    index: Int? = null,
+    showAlbum: Boolean = false
 ) {
     val playerState by PlayerCoordinator.state.collectAsState()
     val isCurrent = playerState.queue.getOrNull(playerState.currentIndex)?.id == song.id
@@ -796,15 +793,15 @@ fun SongRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (showIndex && index != null) {
                 Text(
-                    if (isCurrent) "▶" else "%02d".format(index + 1),
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (isCurrent) "▶" else "${index + 1}",
+                    fontSize = 13.sp,
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.width(28.dp)
                 )
             }
@@ -813,22 +810,28 @@ fun SongRow(
                     song.title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    fontSize = 14.sp,
+                    fontSize = 15.5.sp,
+                    lineHeight = 20.sp,
                     color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium
                 )
-                Spacer(Modifier.height(1.dp))
-                val sub = listOfNotNull(
-                    song.artist?.takeIf { it.isNotBlank() },
-                    song.album?.takeIf { it.isNotBlank() }
-                ).joinToString(" · ")
+                Spacer(Modifier.height(3.dp))
+                val sub = if (showAlbum) {
+                    listOfNotNull(
+                        song.artist?.takeIf { it.isNotBlank() },
+                        song.album?.takeIf { it.isNotBlank() }
+                    ).joinToString(" · ")
+                } else {
+                    song.artist?.takeIf { it.isNotBlank() } ?: ""
+                }
                 if (sub.isNotEmpty()) {
                     Text(
                         sub,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 13.sp,
+                        lineHeight = 17.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                     )
                 }
             }
@@ -841,7 +844,8 @@ fun SongRow(
                     Text(
                         qualityBadge,
                         fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.3.sp,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                     )
@@ -850,9 +854,8 @@ fun SongRow(
             song.duration?.let {
                 Text(
                     formatDuration(it),
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     modifier = Modifier.padding(start = 8.dp)
                 )
             }
@@ -863,7 +866,7 @@ fun SongRow(
                 Icon(
                     Icons.AutoMirrored.Filled.PlaylistAdd,
                     "添加到歌单",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -871,7 +874,7 @@ fun SongRow(
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = 16.dp),
             thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.14f)
         )
     }
 

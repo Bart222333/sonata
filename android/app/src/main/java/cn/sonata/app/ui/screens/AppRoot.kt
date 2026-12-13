@@ -262,28 +262,37 @@ fun SectionHeader(title: String, subtitle: String? = null, modifier: Modifier = 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            title,
-            fontSize = 12.sp,
-            letterSpacing = 1.1.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .width(3.dp)
+                    .height(14.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
         if (!subtitle.isNullOrBlank()) {
             Text(
                 subtitle,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.primary
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
             )
         }
     }
 }
 
-/** 纯文字高密度专辑列表行（Hi-Fi 极简风） */
+/** 纯文字高密度专辑列表行 */
 @Composable
 fun HiFiAlbumRow(
     album: Album,
@@ -298,7 +307,7 @@ fun HiFiAlbumRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
@@ -306,11 +315,12 @@ fun HiFiAlbumRow(
                     album.name,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    fontSize = 15.sp,
+                    fontSize = 15.5.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(3.dp))
                 val meta = listOfNotNull(
                     album.artist?.takeIf { it.isNotBlank() },
                     album.year?.takeIf { it.isNotBlank() },
@@ -321,8 +331,9 @@ fun HiFiAlbumRow(
                         meta,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 13.sp,
+                        lineHeight = 17.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                     )
                 }
             }
@@ -333,8 +344,8 @@ fun HiFiAlbumRow(
                 if (badge != null) {
                     Text(
                         badge,
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         modifier = Modifier.padding(start = 10.dp)
                     )
                 }
@@ -343,7 +354,7 @@ fun HiFiAlbumRow(
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = 16.dp),
             thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.14f)
         )
     }
 }
@@ -380,12 +391,13 @@ fun ArtistRow(artist: Artist, onClick: () -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 11.dp),
+                .padding(horizontal = 16.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 artist.name,
-                fontSize = 15.sp,
+                fontSize = 15.5.sp,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -394,22 +406,22 @@ fun ArtistRow(artist: Artist, onClick: () -> Unit) {
             artist.albumCount?.let {
                 Text(
                     "$it 张专辑",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                     modifier = Modifier.padding(end = 6.dp)
                 )
             }
             Icon(
                 Icons.Filled.ChevronRight,
                 null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                 modifier = Modifier.size(18.dp)
             )
         }
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = 16.dp),
             thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.14f)
         )
     }
 }

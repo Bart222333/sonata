@@ -91,10 +91,8 @@ fun AlbumDetailScreen(
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回", modifier = Modifier.size(20.dp))
                         }
                         Text(
-                            "ALBUM",
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 1.2.sp,
+                            "专辑",
+                            fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -133,9 +131,8 @@ fun AlbumDetailScreen(
                             ) {
                                 Text(
                                     "${songs.size} 首 · ${formatDuration(totalSeconds)}",
-                                    fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                                 )
                                 if (sampleBadge != null) {
                                     Surface(
@@ -295,10 +292,8 @@ fun ArtistDetailScreen(
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回", modifier = Modifier.size(20.dp))
                         }
                         Text(
-                            "ARTIST",
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 1.2.sp,
+                            "歌手",
+                            fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -313,9 +308,8 @@ fun ArtistDetailScreen(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "${songsList.size} 首歌曲 · ${albumsList.size} 张专辑 · ${formatDuration(totalSeconds)}",
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                     )
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -477,10 +471,8 @@ fun FolderDetailScreen(
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回", modifier = Modifier.size(20.dp))
                         }
                         Text(
-                            "FOLDER",
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 1.2.sp,
+                            "文件夹",
+                            fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -500,9 +492,8 @@ fun FolderDetailScreen(
                     }.joinToString(" · ")
                     Text(
                         meta,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                     )
                     if (songs.isNotEmpty()) {
                         Spacer(Modifier.height(14.dp))
@@ -652,10 +643,8 @@ fun PlaylistDetailScreen(
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回", modifier = Modifier.size(20.dp))
                         }
                         Text(
-                            "PLAYLIST",
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 1.2.sp,
+                            "歌单",
+                            fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -670,9 +659,8 @@ fun PlaylistDetailScreen(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "${songs.size} 首 · ${formatDuration(totalSeconds)}",
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                     )
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -145,25 +145,25 @@ fun MiniPlayer(onExpand: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             song.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp
+                            fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            val artistText = song.artist?.takeIf { it.isNotBlank() } ?: "未知艺术家"
+                            val artistText = song.artist?.takeIf { it.isNotBlank() } ?: "未知歌手"
                             Text(
                                 artistText, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                fontSize = 11.sp, lineHeight = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 12.sp, lineHeight = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                             if (qualityTag != null) {
                                 Text(
                                     "· $qualityTag",
                                     maxLines = 1,
-                                    fontSize = 10.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 10.5.sp,
+                                    lineHeight = 15.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
