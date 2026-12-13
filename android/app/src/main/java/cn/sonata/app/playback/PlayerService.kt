@@ -45,7 +45,10 @@ class PlayerService : MediaSessionService() {
                 true
             )
             .setHandleAudioBecomingNoisy(true)
-            .build()
+            .build().apply {
+                // 默认开启列表循环，确保播到最后一首或单曲专辑时，锁屏/通知栏始终保留「下一曲」按钮
+                repeatMode = androidx.media3.common.Player.REPEAT_MODE_ALL
+            }
         exoPlayer = player
 
         val launchIntent = Intent(this, MainActivity::class.java).apply {
