@@ -89,55 +89,50 @@ fun AppRoot() {
                 }
                 if (showBottomBar) {
                     Surface(
-                        color = MaterialTheme.colorScheme.background,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column {
-                            HorizontalDivider(
-                                thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .height(62.dp)
+                                .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CompactNavTab(
+                                label = "首页",
+                                icon = Icons.Filled.Home,
+                                selected = currentRoute == Dest.Home.route,
+                                onClick = {
+                                    navController.navigate(Dest.Home.route) {
+                                        popUpTo(Dest.Home.route) { inclusive = true }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
                             )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .navigationBarsPadding()
-                                    .height(50.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                CompactNavTab(
-                                    label = "首页",
-                                    icon = Icons.Filled.Home,
-                                    selected = currentRoute == Dest.Home.route,
-                                    onClick = {
-                                        navController.navigate(Dest.Home.route) {
-                                            popUpTo(Dest.Home.route) { inclusive = true }
-                                        }
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                CompactNavTab(
-                                    label = "曲库",
-                                    icon = Icons.Filled.LibraryMusic,
-                                    selected = currentRoute?.startsWith("library") == true,
-                                    onClick = {
-                                        navController.navigate(Dest.Library.create(0)) {
-                                            popUpTo(Dest.Home.route)
-                                        }
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                CompactNavTab(
-                                    label = "搜索",
-                                    icon = Icons.Filled.Search,
-                                    selected = currentRoute == Dest.Search.route,
-                                    onClick = {
-                                        navController.navigate(Dest.Search.route) {
-                                            popUpTo(Dest.Home.route)
-                                        }
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                            CompactNavTab(
+                                label = "曲库",
+                                icon = Icons.Filled.LibraryMusic,
+                                selected = currentRoute?.startsWith("library") == true,
+                                onClick = {
+                                    navController.navigate(Dest.Library.create(0)) {
+                                        popUpTo(Dest.Home.route)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            CompactNavTab(
+                                label = "搜索",
+                                icon = Icons.Filled.Search,
+                                selected = currentRoute == Dest.Search.route,
+                                onClick = {
+                                    navController.navigate(Dest.Search.route) {
+                                        popUpTo(Dest.Home.route)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                 }
@@ -237,7 +232,8 @@ private fun CompactNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val iconTint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    val labelTint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -245,14 +241,23 @@ private fun CompactNavTab(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.height(2.dp))
+        Box(
+            modifier = Modifier
+                .width(56.dp)
+                .height(30.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = label, tint = iconTint, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.height(3.dp))
         Text(
             label,
-            fontSize = 11.sp,
-            lineHeight = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = tint
+            fontSize = 11.5.sp,
+            lineHeight = 14.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = labelTint
         )
     }
 }
@@ -262,52 +267,45 @@ fun SectionHeader(title: String, subtitle: String? = null, modifier: Modifier = 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .width(3.dp)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+        Text(
+            title,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
         if (!subtitle.isNullOrBlank()) {
             Text(
                 subtitle,
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
-/** 纯文字高密度专辑列表行 */
+/** Google Material 3 柔和圆角专辑行（无生硬分割线） */
 @Composable
 fun HiFiAlbumRow(
     album: Album,
     onClick: () -> Unit,
     trailingAction: (@Composable () -> Unit)? = null
 ) {
-    Column(
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 3.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
@@ -333,7 +331,7 @@ fun HiFiAlbumRow(
                         overflow = TextOverflow.Ellipsis,
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -345,17 +343,12 @@ fun HiFiAlbumRow(
                     Text(
                         badge,
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 10.dp)
                     )
                 }
             }
         }
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.14f)
-        )
     }
 }
 
@@ -383,15 +376,18 @@ fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier) 
 
 @Composable
 fun ArtistRow(artist: Artist, onClick: () -> Unit) {
-    Column(
-        Modifier
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 3.dp)
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 13.dp),
+                .padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -401,28 +397,24 @@ fun ArtistRow(artist: Artist, onClick: () -> Unit) {
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            artist.albumCount?.let {
+            artist.albumCount?.takeIf { it > 0 }?.let {
                 Text(
                     "$it 张专辑",
                     fontSize = 12.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(end = 6.dp)
                 )
             }
             Icon(
                 Icons.Filled.ChevronRight,
                 null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                 modifier = Modifier.size(18.dp)
             )
         }
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.14f)
-        )
     }
 }
 

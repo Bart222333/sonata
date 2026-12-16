@@ -4,83 +4,92 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var store: ServerStore
+    @EnvironmentObject private var theme: ThemeManager
+    @Environment(\.colorScheme) private var colorScheme
     @State private var starredSongs: [Song] = []
     @State private var discoverSongs: [Song]?
     @State private var errorText: String?
+    @State private var showSettings = false
 
     var body: some View {
+        let p = theme.palette(for: colorScheme)
         NavigationStack {
             Group {
                 if let errorText {
                     VStack(spacing: 12) {
                         Image(systemName: "wifi.exclamationmark")
                             .font(.largeTitle)
-                            .foregroundStyle(Color.sonataTextSecondary)
-                        Text("无法连接服务器")
-                        Text(errorText).font(.caption).foregroundStyle(Color.sonataTextSecondary)
+                            .foregroundStyle(p.textSecondary)
+                        Text("无法连接服务器").foregroundStyle(p.textPrimary)
+                        Text(errorText).font(.caption).foregroundStyle(p.textSecondary)
                         Button("重试") { Task { await load() } }
                             .buttonStyle(.bordered)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(p.background)
                 } else if discoverSongs == nil {
                     ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(p.background)
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
-                            // 紧凑单行顶栏
-                            HStack(spacing: 8) {
+                            // Google Material 3 顶栏（无分割线 + 调色盘入口）
+                            HStack(spacing: 10) {
                                 Text("Sonata")
-                                    .font(.system(size: 20, weight: .semibold))
-                                Circle()
-                                    .fill(Color.sonataAccent)
-                                    .frame(width: 6, height: 6)
+                                    .font(.system(size: 22, weight: .semibold))
+                                    .foregroundStyle(p.textPrimary)
                                 if let server = store.activeServer {
-                                    Text(server.name.isEmpty ? server.url : server.name)
-                                        .font(.system(size: 12.5))
-                                        .foregroundStyle(Color.sonataTextSecondary.opacity(0.85))
-                                        .lineLimit(1)
+                                    HStack(spacing: 6) {
+                                        Circle()
+                                            .fill(p.primary)
+                                            .frame(width: 6, height: 6)
+                                        Text(server.name.isEmpty ? server.url : server.name)
+                                            .font(.system(size: 11.5))
+                                            .foregroundStyle(p.textSecondary)
+                                            .lineLimit(1)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 4)
+                                    .background(p.surfaceHigh, in: Capsule())
                                 }
                                 Spacer()
                                 Button {
-                                    store.setActive(nil)
+                                    showSettings = true
                                 } label: {
-                                    Image(systemName: "gearshape")
-                                        .font(.system(size: 16))
-                                        .foregroundStyle(Color.sonataTextSecondary)
-                                        .frame(width: 34, height: 34)
+                                    Image(systemName: "paintpalette.fill")
+                                        .font(.system(size: 15))
+                                        .foregroundStyle(p.textSecondary)
+                                        .frame(width: 36, height: 36)
+                                        .background(p.surfaceHigh, in: Circle())
                                 }
                                 .buttonStyle(.plain)
                             }
                             .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
+                            .padding(.vertical, 10)
 
-                            Divider().overlay(Color.white.opacity(0.08))
-
-                            // 双格快捷入口：随机漫游 + 红心精选
-                            HStack(spacing: 8) {
+                            // M3 柔和双格大圆角快捷卡
+                            HStack(spacing: 10) {
                                 Button {
                                     Task { await playRandom() }
                                 } label: {
-                                    VStack(alignment: .leading, spacing: 3) {
+                                    VStack(alignment: .leading, spacing: 4) {
                                         HStack(spacing: 6) {
                                             Image(systemName: "shuffle")
-                                                .font(.system(size: 13, weight: .semibold))
-                                                .foregroundStyle(Color.sonataAccent)
+                                                .font(.system(size: 14, weight: .semibold))
+                                                .foregroundStyle(p.onPrimaryContainer)
                                             Text("随机漫游")
-                                                .font(.system(size: 13.5, weight: .semibold))
-                                                .foregroundStyle(.primary)
+                                                .font(.system(size: 15, weight: .semibold))
+                                                .foregroundStyle(p.onPrimaryContainer)
                                         }
                                         Text("原音直出 · 立即播放")
-                                            .font(.system(size: 11))
-                                            .foregroundStyle(Color.sonataAccent.opacity(0.85))
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(p.onPrimaryContainer.opacity(0.8))
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 10)
-                                    .background(Color.sonataAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 12)
-                                            .stroke(Color.sonataAccent.opacity(0.35), lineWidth: 0.8)
-                                    )
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 14)
+                                    .background(p.primaryContainer, in: RoundedRectangle(cornerRadius: 22))
                                 }
                                 .buttonStyle(.plain)
 
@@ -89,32 +98,28 @@ struct HomeView: View {
                                         PlaybackManager.shared.play(songs: starredSongs)
                                     }
                                 } label: {
-                                    VStack(alignment: .leading, spacing: 3) {
+                                    VStack(alignment: .leading, spacing: 4) {
                                         HStack(spacing: 6) {
                                             Image(systemName: "heart.fill")
-                                                .font(.system(size: 13))
-                                                .foregroundStyle(Color.sonataAccent)
+                                                .font(.system(size: 14))
+                                                .foregroundStyle(p.primary)
                                             Text("红心精选")
-                                                .font(.system(size: 13.5, weight: .semibold))
-                                                .foregroundStyle(.primary)
+                                                .font(.system(size: 15, weight: .semibold))
+                                                .foregroundStyle(p.textPrimary)
                                         }
                                         Text(starredSongs.isEmpty ? "暂无收藏歌曲" : "\(starredSongs.count) 首已收藏")
-                                            .font(.system(size: 11))
-                                            .foregroundStyle(Color.sonataTextSecondary)
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(p.textSecondary)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 10)
-                                    .background(Color.sonataSurface, in: RoundedRectangle(cornerRadius: 12))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 12)
-                                            .stroke(Color.white.opacity(0.08), lineWidth: 0.8)
-                                    )
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 14)
+                                    .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 22))
                                 }
                                 .buttonStyle(.plain)
                             }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
 
                             // 红心单曲
                             if !starredSongs.isEmpty {
@@ -130,23 +135,25 @@ struct HomeView: View {
                             // 随选单曲（仅显示歌曲名与歌手，支持一键换一批）
                             if let feed = discoverSongs, !feed.isEmpty {
                                 HStack {
-                                    HStack(spacing: 8) {
-                                        RoundedRectangle(cornerRadius: 2)
-                                            .fill(Color.sonataAccent)
-                                            .frame(width: 3, height: 14)
-                                        Text("随选单曲")
-                                            .font(.system(size: 15, weight: .semibold))
-                                    }
+                                    Text("随选单曲")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(p.textPrimary)
                                     Spacer()
-                                    Button("换一批") {
+                                    Button {
                                         Task { await refreshDiscover() }
+                                    } label: {
+                                        Text("换一批")
+                                            .font(.system(size: 12, weight: .medium))
+                                            .foregroundStyle(p.primary)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 5)
+                                            .background(p.surfaceHigh, in: Capsule())
                                     }
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(Color.sonataAccent)
+                                    .buttonStyle(.plain)
                                 }
-                                .padding(.horizontal, 16)
-                                .padding(.top, starredSongs.isEmpty ? 6 : 16)
-                                .padding(.bottom, 8)
+                                .padding(.horizontal, 18)
+                                .padding(.top, starredSongs.isEmpty ? 8 : 14)
+                                .padding(.bottom, 6)
 
                                 ForEach(Array(feed.enumerated()), id: \.offset) { idx, song in
                                     SongRowView(song: song, showAlbum: false) {
@@ -157,12 +164,15 @@ struct HomeView: View {
                         }
                         .padding(.bottom, 24)
                     }
-                    .background(Color.sonataBackground)
+                    .background(p.background)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
             .task { await load() }
             .refreshable { await load() }
+            .sheet(isPresented: $showSettings) {
+                ThemeSettingsSheet()
+            }
             .navigationDestination(for: Album.self) { AlbumDetailView(album: $0) }
             .navigationDestination(for: Artist.self) { ArtistDetailView(artist: $0) }
             .navigationDestination(for: FolderDestination.self) { FolderDetailView(folder: $0) }
@@ -197,10 +207,12 @@ struct HomeView: View {
     }
 }
 
-// MARK: - Library (歌手 / 文件夹 / 歌单 / 专辑)
+// MARK: - Library (Google FilterChip 4 Tab：歌手 / 文件夹 / 歌单 / 专辑)
 
 struct LibraryView: View {
     @EnvironmentObject private var store: ServerStore
+    @EnvironmentObject private var theme: ThemeManager
+    @Environment(\.colorScheme) private var colorScheme
     @State private var tab = 0
     @State private var artists: [Artist]?
     @State private var folders: [Artist]?
@@ -219,27 +231,26 @@ struct LibraryView: View {
     }
 
     var body: some View {
+        let p = theme.palette(for: colorScheme)
         NavigationStack {
             VStack(spacing: 0) {
-                // 紧凑 4 Tab 顶栏
+                // Google Material 3 胶囊 FilterChip 顶栏
                 HStack {
-                    HStack(spacing: 18) {
-                        tabButton("歌手", index: 0)
-                        tabButton("文件夹", index: 1)
-                        tabButton("歌单", index: 2)
-                        tabButton("专辑", index: 3)
+                    HStack(spacing: 8) {
+                        tabButton("歌手", index: 0, palette: p)
+                        tabButton("文件夹", index: 1, palette: p)
+                        tabButton("歌单", index: 2, palette: p)
+                        tabButton("专辑", index: 3, palette: p)
                     }
                     Spacer()
                     if !countText.isEmpty {
                         Text(countText)
                             .font(.system(size: 12))
-                            .foregroundStyle(Color.sonataTextSecondary.opacity(0.8))
+                            .foregroundStyle(p.textSecondary)
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-
-                Divider().overlay(Color.white.opacity(0.08))
 
                 Group {
                     if (tab == 0 && artists == nil) ||
@@ -273,7 +284,7 @@ struct LibraryView: View {
                             .padding(.bottom, 24)
                         }
                     } else if tab == 2 {
-                        playlistList
+                        playlistList(palette: p)
                     } else {
                         ScrollView {
                             LazyVStack(spacing: 0) {
@@ -288,9 +299,9 @@ struct LibraryView: View {
                         }
                     }
                 }
-                .background(Color.sonataBackground)
+                .background(p.background)
             }
-            .background(Color.sonataBackground)
+            .background(p.background)
             .toolbar(.hidden, for: .navigationBar)
             .task { await load() }
             .refreshable { await load() }
@@ -315,28 +326,28 @@ struct LibraryView: View {
         }
     }
 
-    private func tabButton(_ title: String, index: Int) -> some View {
-        Button {
+    private func tabButton(_ title: String, index: Int, palette p: ThemePalette) -> some View {
+        let selected = tab == index
+        return Button {
             tab = index
         } label: {
-            VStack(spacing: 4) {
-                Text(title)
-                    .font(.system(size: 15, weight: tab == index ? .semibold : .regular))
-                    .foregroundStyle(tab == index ? Color.sonataAccent : Color.sonataTextSecondary)
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(Color.sonataAccent)
-                    .frame(width: tab == index ? 20 : 0, height: 2)
-            }
+            Text(title)
+                .font(.system(size: 13.5, weight: selected ? .semibold : .medium))
+                .foregroundStyle(selected ? p.onSecondaryContainer : p.textSecondary)
+                .padding(.horizontal, 13)
+                .padding(.vertical, 7)
+                .background(selected ? p.secondaryContainer : p.surfaceLow, in: Capsule())
         }
         .buttonStyle(.plain)
     }
 
-    private var playlistList: some View {
+    private func playlistList(palette p: ThemePalette) -> some View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 HStack {
                     Text("我的歌单")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(p.textPrimary)
                     Spacer()
                     Button {
                         newPlaylistName = ""
@@ -346,46 +357,46 @@ struct LibraryView: View {
                             Image(systemName: "plus")
                                 .font(.system(size: 12, weight: .semibold))
                             Text("新建歌单")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.system(size: 12.5, weight: .medium))
                         }
-                        .foregroundStyle(Color.sonataAccent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Color.sonataAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                        .foregroundStyle(p.onPrimaryContainer)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(p.primaryContainer, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 18)
                 .padding(.vertical, 10)
 
                 ForEach(playlists ?? []) { pl in
                     NavigationLink(value: pl) {
-                        VStack(spacing: 0) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(pl.name)
-                                        .font(.system(size: 15.5, weight: .medium))
-                                        .foregroundStyle(.primary)
-                                        .lineLimit(1)
-                                    let meta = [
-                                        pl.songCount.map { "\($0) 首" },
-                                        pl.duration.flatMap { $0 > 0 ? SongRowView.formatDuration($0) : nil }
-                                    ].compactMap { $0 }.joined(separator: " · ")
-                                    if !meta.isEmpty {
-                                        Text(meta)
-                                            .font(.system(size: 13))
-                                            .foregroundStyle(Color.sonataTextSecondary.opacity(0.85))
-                                    }
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(pl.name)
+                                    .font(.system(size: 15.5, weight: .medium))
+                                    .foregroundStyle(p.textPrimary)
+                                    .lineLimit(1)
+                                let meta = [
+                                    pl.songCount.map { "\($0) 首" },
+                                    pl.duration.flatMap { $0 > 0 ? SongRowView.formatDuration($0) : nil }
+                                ].compactMap { $0 }.joined(separator: " · ")
+                                if !meta.isEmpty {
+                                    Text(meta)
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(p.textSecondary)
                                 }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(Color.sonataTextSecondary.opacity(0.55))
                             }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
-                            Divider().overlay(Color.white.opacity(0.08)).padding(.horizontal, 16)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12))
+                                .foregroundStyle(p.textSecondary.opacity(0.65))
                         }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(p.surfaceLow, in: RoundedRectangle(cornerRadius: 16))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 3)
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
@@ -426,24 +437,31 @@ struct LibraryView: View {
 
 struct SearchView: View {
     @EnvironmentObject private var store: ServerStore
+    @EnvironmentObject private var theme: ThemeManager
+    @Environment(\.colorScheme) private var colorScheme
     @State private var query = ""
     @State private var result: SubsonicClient.SearchResult?
     @State private var searching = false
 
     var body: some View {
+        let p = theme.palette(for: colorScheme)
         NavigationStack {
             Group {
                 if result == nil && !searching {
                     VStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
                             .font(.largeTitle)
-                            .foregroundStyle(Color.sonataTextSecondary)
+                            .foregroundStyle(p.textSecondary)
                         Text("搜索歌曲、专辑、歌手…")
                             .font(.subheadline)
-                            .foregroundStyle(Color.sonataTextSecondary)
+                            .foregroundStyle(p.textSecondary)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(p.background)
                 } else if searching {
                     ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(p.background)
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
@@ -479,7 +497,7 @@ struct SearchView: View {
                         }
                         .padding(.bottom, 24)
                     }
-                    .background(Color.sonataBackground)
+                    .background(p.background)
                 }
             }
             .navigationTitle("搜索")
@@ -505,19 +523,23 @@ struct SearchView: View {
     }
 }
 
-// MARK: - Album Detail (紧凑横排顶栏)
+// MARK: - Album Detail
 
 struct AlbumDetailView: View {
     @EnvironmentObject private var store: ServerStore
+    @EnvironmentObject private var theme: ThemeManager
+    @Environment(\.colorScheme) private var colorScheme
     let album: Album
     @State private var songs: [Song] = []
     @State private var loaded = false
 
     var body: some View {
+        let p = theme.palette(for: colorScheme)
         Group {
             if !loaded {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(p.background)
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -526,32 +548,33 @@ struct AlbumDetailView: View {
                                 CoverImage(
                                     coverArtId: album.coverArtId,
                                     size: 88,
-                                    cornerRadius: 10,
+                                    cornerRadius: 12,
                                     seedText: album.artFallbackSeed,
                                     forcePlaceholder: !album.hasArtistMetadata
                                 )
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(album.name)
                                         .font(.system(size: 18, weight: .bold))
+                                        .foregroundStyle(p.textPrimary)
                                         .lineLimit(2)
                                     let sub = [album.artist, album.year].compactMap { $0 }.joined(separator: " · ")
                                     if !sub.isEmpty {
                                         Text(sub)
                                             .font(.system(size: 13))
-                                            .foregroundStyle(Color.sonataTextSecondary)
+                                            .foregroundStyle(p.textSecondary)
                                             .lineLimit(1)
                                     }
                                     HStack(spacing: 6) {
                                         Text("\(songs.count) 首 · \(SongRowView.formatDuration(songs.reduce(0) { $0 + ($1.duration ?? 0) }))")
                                             .font(.system(size: 12))
-                                            .foregroundStyle(Color.sonataTextSecondary.opacity(0.85))
+                                            .foregroundStyle(p.textSecondary)
                                         if let badge = songs.compactMap(\.audioBadge).first {
                                             Text(badge)
                                                 .font(.system(size: 10, weight: .semibold))
-                                                .foregroundStyle(Color.sonataAccent)
-                                                .padding(.horizontal, 5)
-                                                .padding(.vertical, 1.5)
-                                                .background(Color.sonataAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: 4))
+                                                .foregroundStyle(p.onPrimaryContainer)
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(p.primaryContainer, in: RoundedRectangle(cornerRadius: 6))
                                         }
                                     }
                                 }
@@ -565,10 +588,10 @@ struct AlbumDetailView: View {
                                     Label("播放全部", systemImage: "play.fill")
                                         .font(.system(size: 13.5, weight: .semibold))
                                         .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 9)
+                                        .padding(.vertical, 10)
                                 }
-                                .background(Color.sonataAccent, in: RoundedRectangle(cornerRadius: 10))
-                                .foregroundStyle(.black)
+                                .background(p.primary, in: Capsule())
+                                .foregroundStyle(p.onPrimary)
 
                                 Button {
                                     if !songs.isEmpty { PlaybackManager.shared.play(songs: songs.shuffled()) }
@@ -576,14 +599,13 @@ struct AlbumDetailView: View {
                                     Label("随机播放", systemImage: "shuffle")
                                         .font(.system(size: 13.5, weight: .medium))
                                         .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 9)
+                                        .padding(.vertical, 10)
                                 }
-                                .background(Color.sonataSurfaceHigh, in: RoundedRectangle(cornerRadius: 10))
+                                .background(p.secondaryContainer, in: Capsule())
+                                .foregroundStyle(p.onSecondaryContainer)
                             }
                         }
                         .padding(16)
-
-                        Divider().overlay(Color.white.opacity(0.08))
 
                         ForEach(Array(songs.enumerated()), id: \.offset) { index, song in
                             SongRowView(song: song, index: index, showAlbum: false) {
@@ -593,7 +615,7 @@ struct AlbumDetailView: View {
                     }
                     .padding(.bottom, 40)
                 }
-                .background(Color.sonataBackground)
+                .background(p.background)
             }
         }
         .navigationTitle("专辑")
@@ -610,10 +632,12 @@ struct AlbumDetailView: View {
     }
 }
 
-// MARK: - Artist Detail (默认汇总全部歌曲，支持切换专辑)
+// MARK: - Artist Detail
 
 struct ArtistDetailView: View {
     @EnvironmentObject private var store: ServerStore
+    @EnvironmentObject private var theme: ThemeManager
+    @Environment(\.colorScheme) private var colorScheme
     let artist: Artist
     @State private var albums: [Album] = []
     @State private var allSongs: [Song] = []
@@ -621,20 +645,23 @@ struct ArtistDetailView: View {
     @State private var subTab = 0
 
     var body: some View {
+        let p = theme.palette(for: colorScheme)
         Group {
             if !loaded {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(p.background)
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(artist.name)
                                 .font(.system(size: 22, weight: .bold))
+                                .foregroundStyle(p.textPrimary)
                                 .lineLimit(2)
                             Text("\(allSongs.count) 首歌曲 · \(albums.count) 张专辑 · \(SongRowView.formatDuration(allSongs.reduce(0) { $0 + ($1.duration ?? 0) }))")
                                 .font(.system(size: 13))
-                                .foregroundStyle(Color.sonataTextSecondary.opacity(0.85))
+                                .foregroundStyle(p.textSecondary)
 
                             HStack(spacing: 10) {
                                 Button {
@@ -643,10 +670,10 @@ struct ArtistDetailView: View {
                                     Label("播放全部", systemImage: "play.fill")
                                         .font(.system(size: 13.5, weight: .semibold))
                                         .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 9)
+                                        .padding(.vertical, 10)
                                 }
-                                .background(Color.sonataAccent, in: RoundedRectangle(cornerRadius: 10))
-                                .foregroundStyle(.black)
+                                .background(p.primary, in: Capsule())
+                                .foregroundStyle(p.onPrimary)
 
                                 Button {
                                     if !allSongs.isEmpty { PlaybackManager.shared.play(songs: allSongs.shuffled()) }
@@ -654,20 +681,19 @@ struct ArtistDetailView: View {
                                     Label("随机播放", systemImage: "shuffle")
                                         .font(.system(size: 13.5, weight: .medium))
                                         .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 9)
+                                        .padding(.vertical, 10)
                                 }
-                                .background(Color.sonataSurfaceHigh, in: RoundedRectangle(cornerRadius: 10))
+                                .background(p.secondaryContainer, in: Capsule())
+                                .foregroundStyle(p.onSecondaryContainer)
                             }
 
-                            HStack(spacing: 20) {
-                                subTabButton("全部歌曲 (\(allSongs.count))", index: 0)
-                                subTabButton("专辑 (\(albums.count))", index: 1)
+                            HStack(spacing: 10) {
+                                subTabButton("全部歌曲 (\(allSongs.count))", index: 0, palette: p)
+                                subTabButton("专辑 (\(albums.count))", index: 1, palette: p)
                             }
                             .padding(.top, 4)
                         }
                         .padding(16)
-
-                        Divider().overlay(Color.white.opacity(0.08))
 
                         if subTab == 0 {
                             ForEach(Array(allSongs.enumerated()), id: \.offset) { index, song in
@@ -686,7 +712,7 @@ struct ArtistDetailView: View {
                     }
                     .padding(.bottom, 40)
                 }
-                .background(Color.sonataBackground)
+                .background(p.background)
             }
         }
         .navigationTitle("歌手")
@@ -694,18 +720,17 @@ struct ArtistDetailView: View {
         .task { await load() }
     }
 
-    private func subTabButton(_ title: String, index: Int) -> some View {
-        Button {
+    private func subTabButton(_ title: String, index: Int, palette p: ThemePalette) -> some View {
+        let selected = subTab == index
+        return Button {
             subTab = index
         } label: {
-            VStack(spacing: 4) {
-                Text(title)
-                    .font(.system(size: 14, weight: subTab == index ? .semibold : .regular))
-                    .foregroundStyle(subTab == index ? Color.sonataAccent : Color.sonataTextSecondary)
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(Color.sonataAccent)
-                    .frame(width: subTab == index ? 24 : 0, height: 2)
-            }
+            Text(title)
+                .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                .foregroundStyle(selected ? p.onSecondaryContainer : p.textSecondary)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(selected ? p.secondaryContainer : p.surfaceLow, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -735,10 +760,12 @@ struct ArtistDetailView: View {
     }
 }
 
-// MARK: - Folder Detail (1:1 映射 NAS 文件夹)
+// MARK: - Folder Detail
 
 struct FolderDetailView: View {
     @EnvironmentObject private var store: ServerStore
+    @EnvironmentObject private var theme: ThemeManager
+    @Environment(\.colorScheme) private var colorScheme
     let folder: FolderDestination
     @State private var folderName: String = ""
     @State private var entries: [MusicFolderEntry] = []
@@ -748,20 +775,23 @@ struct FolderDetailView: View {
     private var songs: [Song] { entries.compactMap(\.song) }
 
     var body: some View {
+        let p = theme.palette(for: colorScheme)
         Group {
             if !loaded {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(p.background)
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(folderName.isEmpty ? folder.name : folderName)
                                 .font(.system(size: 22, weight: .bold))
+                                .foregroundStyle(p.textPrimary)
                                 .lineLimit(2)
                             Text("\(songs.count) 首歌曲 · \(SongRowView.formatDuration(songs.reduce(0) { $0 + ($1.duration ?? 0) }))")
                                 .font(.system(size: 13))
-                                .foregroundStyle(Color.sonataTextSecondary.opacity(0.85))
+                                .foregroundStyle(p.textSecondary)
 
                             if !songs.isEmpty {
                                 HStack(spacing: 10) {
@@ -771,10 +801,10 @@ struct FolderDetailView: View {
                                         Label("播放全部", systemImage: "play.fill")
                                             .font(.system(size: 13.5, weight: .semibold))
                                             .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 9)
+                                            .padding(.vertical, 10)
                                     }
-                                    .background(Color.sonataAccent, in: RoundedRectangle(cornerRadius: 10))
-                                    .foregroundStyle(.black)
+                                    .background(p.primary, in: Capsule())
+                                    .foregroundStyle(p.onPrimary)
 
                                     Button {
                                         PlaybackManager.shared.play(songs: songs.shuffled())
@@ -782,35 +812,34 @@ struct FolderDetailView: View {
                                         Label("随机播放", systemImage: "shuffle")
                                             .font(.system(size: 13.5, weight: .medium))
                                             .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 9)
+                                            .padding(.vertical, 10)
                                     }
-                                    .background(Color.sonataSurfaceHigh, in: RoundedRectangle(cornerRadius: 10))
+                                    .background(p.secondaryContainer, in: Capsule())
+                                    .foregroundStyle(p.onSecondaryContainer)
                                 }
                             }
                         }
                         .padding(16)
 
-                        Divider().overlay(Color.white.opacity(0.08))
-
                         ForEach(subDirs) { dir in
                             NavigationLink(value: FolderDestination(id: dir.id, name: dir.name)) {
-                                VStack(spacing: 0) {
-                                    HStack(spacing: 12) {
-                                        Image(systemName: "folder.fill")
-                                            .foregroundStyle(Color.sonataAccent)
-                                        Text(dir.name)
-                                            .font(.system(size: 15.5, weight: .medium))
-                                            .foregroundStyle(.primary)
-                                            .lineLimit(1)
-                                        Spacer()
-                                        Image(systemName: "chevron.right")
-                                            .font(.system(size: 12))
-                                            .foregroundStyle(Color.sonataTextSecondary.opacity(0.55))
-                                    }
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 13)
-                                    Divider().overlay(Color.white.opacity(0.08)).padding(.horizontal, 16)
+                                HStack(spacing: 12) {
+                                    Image(systemName: "folder.fill")
+                                        .foregroundStyle(p.primary)
+                                    Text(dir.name)
+                                        .font(.system(size: 15.5, weight: .medium))
+                                        .foregroundStyle(p.textPrimary)
+                                        .lineLimit(1)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(p.textSecondary.opacity(0.65))
                                 }
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 13)
+                                .background(p.surfaceLow, in: RoundedRectangle(cornerRadius: 16))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 3)
                             }
                             .buttonStyle(.plain)
                         }
@@ -823,7 +852,7 @@ struct FolderDetailView: View {
                     }
                     .padding(.bottom, 40)
                 }
-                .background(Color.sonataBackground)
+                .background(p.background)
             }
         }
         .navigationTitle("文件夹")
@@ -845,25 +874,30 @@ struct FolderDetailView: View {
 
 struct PlaylistDetailView: View {
     @EnvironmentObject private var store: ServerStore
+    @EnvironmentObject private var theme: ThemeManager
+    @Environment(\.colorScheme) private var colorScheme
     let playlist: Playlist
     @State private var songs: [Song] = []
     @State private var loaded = false
 
     var body: some View {
+        let p = theme.palette(for: colorScheme)
         Group {
             if !loaded {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(p.background)
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(playlist.name)
                                 .font(.system(size: 22, weight: .bold))
+                                .foregroundStyle(p.textPrimary)
                                 .lineLimit(2)
                             Text("\(songs.count) 首 · \(SongRowView.formatDuration(songs.reduce(0) { $0 + ($1.duration ?? 0) }))")
                                 .font(.system(size: 13))
-                                .foregroundStyle(Color.sonataTextSecondary.opacity(0.85))
+                                .foregroundStyle(p.textSecondary)
 
                             if !songs.isEmpty {
                                 HStack(spacing: 10) {
@@ -873,10 +907,10 @@ struct PlaylistDetailView: View {
                                         Label("播放全部", systemImage: "play.fill")
                                             .font(.system(size: 13.5, weight: .semibold))
                                             .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 9)
+                                            .padding(.vertical, 10)
                                     }
-                                    .background(Color.sonataAccent, in: RoundedRectangle(cornerRadius: 10))
-                                    .foregroundStyle(.black)
+                                    .background(p.primary, in: Capsule())
+                                    .foregroundStyle(p.onPrimary)
 
                                     Button {
                                         PlaybackManager.shared.play(songs: songs.shuffled())
@@ -884,15 +918,14 @@ struct PlaylistDetailView: View {
                                         Label("随机播放", systemImage: "shuffle")
                                             .font(.system(size: 13.5, weight: .medium))
                                             .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 9)
+                                            .padding(.vertical, 10)
                                     }
-                                    .background(Color.sonataSurfaceHigh, in: RoundedRectangle(cornerRadius: 10))
+                                    .background(p.secondaryContainer, in: Capsule())
+                                    .foregroundStyle(p.onSecondaryContainer)
                                 }
                             }
                         }
                         .padding(16)
-
-                        Divider().overlay(Color.white.opacity(0.08))
 
                         ForEach(Array(songs.enumerated()), id: \.offset) { index, song in
                             SongRowView(song: song, index: index, showAlbum: false) {
@@ -902,7 +935,7 @@ struct PlaylistDetailView: View {
                     }
                     .padding(.bottom, 40)
                 }
-                .background(Color.sonataBackground)
+                .background(p.background)
             }
         }
         .navigationTitle("歌单")

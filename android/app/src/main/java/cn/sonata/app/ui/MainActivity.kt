@@ -12,6 +12,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -20,6 +23,8 @@ import androidx.media3.session.SessionToken
 import cn.sonata.app.playback.PlayerService
 import cn.sonata.app.ui.screens.AppRoot
 import cn.sonata.app.ui.theme.SonataTheme
+import cn.sonata.app.ui.theme.ThemeStore
+import cn.sonata.app.ui.theme.isEffectiveDarkTheme
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.launch
 
@@ -59,7 +64,19 @@ class MainActivity : ComponentActivity() {
         val sessionToken = SessionToken(this, ComponentName(this, PlayerService::class.java))
         controllerFuture = MediaController.Builder(this, sessionToken).buildAsync()
 
+        ThemeStore.init(this)
+
         setContent {
+            val themeMode by ThemeStore.mode.collectAsState()
+            val isDark = isEffectiveDarkTheme(themeMode)
+            LaunchedEffect(isDark) {
+                val style = if (isDark) {
+                    androidx.activity.SystemBarStyle.dark(transparent)
+                } else {
+                    androidx.activity.SystemBarStyle.light(transparent, transparent)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
             SonataTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppRoot()

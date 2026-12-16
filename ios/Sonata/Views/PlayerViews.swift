@@ -4,6 +4,8 @@ import SwiftUI
 
 struct MiniPlayerBar: View {
     @EnvironmentObject private var playback: PlaybackManager
+    @EnvironmentObject private var theme: ThemeManager
+    @Environment(\.colorScheme) private var colorScheme
     let onExpand: () -> Void
 
     private var progress: CGFloat {
@@ -12,39 +14,32 @@ struct MiniPlayerBar: View {
     }
 
     var body: some View {
+        let p = theme.palette(for: colorScheme)
         if let song = playback.state.queue[safe: playback.state.currentIndex] {
             VStack(spacing: 0) {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Color.clear
-                        Color.sonataAccent.frame(width: geo.size.width * progress)
-                    }
-                }
-                .frame(height: 2)
-
                 Button(action: onExpand) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         CoverImage(
                             coverArtId: song.coverArtId,
-                            size: 34,
-                            cornerRadius: 6,
+                            size: 38,
+                            cornerRadius: 10,
                             seedText: song.artFallbackSeed,
                             forcePlaceholder: !song.hasArtistMetadata
                         )
                         VStack(alignment: .leading, spacing: 2) {
                             Text(song.title)
-                                .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(.primary)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(p.textPrimary)
                                 .lineLimit(1)
                             HStack(spacing: 4) {
                                 Text(song.displayArtist.isEmpty ? "未知歌手" : song.displayArtist)
                                     .font(.system(size: 12))
-                                    .foregroundStyle(Color.sonataTextSecondary.opacity(0.85))
+                                    .foregroundStyle(p.textSecondary)
                                     .lineLimit(1)
                                 if let badge = song.audioBadge {
                                     Text("· \(badge)")
-                                        .font(.system(size: 10.5, weight: .medium))
-                                        .foregroundStyle(Color.sonataAccent)
+                                        .font(.system(size: 10.5, weight: .semibold))
+                                        .foregroundStyle(p.primary)
                                         .lineLimit(1)
                                 }
                             }
@@ -54,8 +49,10 @@ struct MiniPlayerBar: View {
                             playback.togglePlayPause()
                         } label: {
                             Image(systemName: playback.state.isPlaying ? "pause.fill" : "play.fill")
-                                .font(.system(size: 17))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(p.onPrimaryContainer)
                                 .frame(width: 34, height: 34)
+                                .background(p.primaryContainer, in: Circle())
                         }
                         .buttonStyle(.plain)
                         Button {
@@ -63,24 +60,31 @@ struct MiniPlayerBar: View {
                         } label: {
                             Image(systemName: "forward.fill")
                                 .font(.system(size: 15))
+                                .foregroundStyle(p.textSecondary)
                                 .frame(width: 30, height: 34)
                         }
                         .buttonStyle(.plain)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
                 }
                 .buttonStyle(.plain)
+
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(p.surface)
+                        Capsule().fill(p.primary).frame(width: geo.size.width * progress)
+                    }
+                }
+                .frame(height: 2.5)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 5)
             }
-            .background(Color.sonataSurfaceHigh, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 0.8)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Color.sonataBackground)
+            .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 20))
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .background(p.background)
         }
     }
 }

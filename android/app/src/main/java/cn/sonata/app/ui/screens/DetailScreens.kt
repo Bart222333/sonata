@@ -160,29 +160,28 @@ fun AlbumDetailScreen(
                                     onOpenPlayer()
                                 }
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(50),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.weight(1f).height(42.dp)
                         ) {
                             Icon(Icons.Filled.PlayArrow, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("播放全部", fontSize = 13.sp)
+                            Text("播放全部", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = {
                                 if (songs.isNotEmpty()) {
                                     PlayerCoordinator.playSongs(songs.shuffled())
                                     onOpenPlayer()
                                 }
                             },
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                            shape = RoundedCornerShape(50),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.weight(1f).height(42.dp)
                         ) {
                             Icon(Icons.Filled.Shuffle, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("随机播放", fontSize = 13.sp)
+                            Text("随机播放", fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -320,29 +319,28 @@ fun ArtistDetailScreen(
                                     onOpenPlayer()
                                 }
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(50),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.weight(1f).height(42.dp)
                         ) {
                             Icon(Icons.Filled.PlayArrow, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("播放全部", fontSize = 13.sp)
+                            Text("播放全部", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = {
                                 if (songsList.isNotEmpty()) {
                                     PlayerCoordinator.playSongs(songsList.shuffled())
                                     onOpenPlayer()
                                 }
                             },
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                            shape = RoundedCornerShape(50),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.weight(1f).height(42.dp)
                         ) {
                             Icon(Icons.Filled.Shuffle, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("随机播放", fontSize = 13.sp)
+                            Text("随机播放", fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                     Spacer(Modifier.height(14.dp))
@@ -396,23 +394,17 @@ fun ArtistDetailScreen(
 
 @Composable
 private fun DetailSubTab(label: String, selected: Boolean, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier.clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Surface(
+        onClick = onClick,
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(50)
     ) {
         Text(
             label,
-            fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(4.dp))
-        Box(
-            Modifier
-                .width(if (selected) 24.dp else 0.dp)
-                .height(2.dp)
-                .clip(RoundedCornerShape(1.dp))
-                .background(MaterialTheme.colorScheme.primary)
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
         )
     }
 }
@@ -671,29 +663,28 @@ fun PlaylistDetailScreen(
                                     onOpenPlayer()
                                 }
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(50),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.weight(1f).height(42.dp)
                         ) {
                             Icon(Icons.Filled.PlayArrow, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("播放全部", fontSize = 13.sp)
+                            Text("播放全部", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = {
                                 if (songs.isNotEmpty()) {
                                     PlayerCoordinator.playSongs(songs.shuffled())
                                     onOpenPlayer()
                                 }
                             },
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                            shape = RoundedCornerShape(50),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.weight(1f).height(42.dp)
                         ) {
                             Icon(Icons.Filled.Shuffle, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("随机播放", fontSize = 13.sp)
+                            Text("随机播放", fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }

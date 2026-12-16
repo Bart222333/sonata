@@ -105,47 +105,38 @@ fun MiniPlayer(onExpand: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(
-                0.8.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-            ),
+            shape = RoundedCornerShape(20.dp),
+            tonalElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column {
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(2.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = Color.Transparent,
-                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
-                )
                 Row(
                     Modifier
                         .clickableExpanded(onExpand)
-                        .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                        .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CoverArt(
                         coverArtId = song.coverArtId,
                         contentDescription = song.title,
-                        modifier = Modifier.size(34.dp),
-                        rounded = 6,
+                        modifier = Modifier.size(38.dp),
+                        rounded = 10,
                         placeholderSeedText = song.artist?.takeIf { it.isNotBlank() }
                             ?: song.albumArtist?.takeIf { it.isNotBlank() }
                             ?: song.album?.takeIf { it.isNotBlank() }
                             ?: song.title,
                         forcePlaceholder = song.artist.isNullOrBlank() && song.albumArtist.isNullOrBlank()
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             song.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp
+                            fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -155,7 +146,7 @@ fun MiniPlayer(onExpand: () -> Unit) {
                             Text(
                                 artistText, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 fontSize = 12.sp, lineHeight = 15.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                             if (qualityTag != null) {
@@ -164,29 +155,52 @@ fun MiniPlayer(onExpand: () -> Unit) {
                                     maxLines = 1,
                                     fontSize = 10.5.sp,
                                     lineHeight = 15.sp,
-                                    fontWeight = FontWeight.Medium,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
                     }
-                    IconButton(
+                    Surface(
                         onClick = { PlayerCoordinator.togglePlayPause() },
-                        modifier = Modifier.size(38.dp)
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.size(36.dp)
                     ) {
-                        Icon(
-                            if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (state.isPlaying) "暂停" else "播放",
-                            modifier = Modifier.size(24.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = if (state.isPlaying) "暂停" else "播放",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
+                    Spacer(Modifier.width(2.dp))
                     IconButton(
                         onClick = { PlayerCoordinator.skipToNext() },
                         modifier = Modifier.size(36.dp)
                     ) {
-                        Icon(Icons.Filled.SkipNext, "下一曲", modifier = Modifier.size(22.dp))
+                        Icon(
+                            Icons.Filled.SkipNext,
+                            "下一曲",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .height(2.5.dp)
+                        .clip(RoundedCornerShape(2.dp)),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
+                Spacer(Modifier.height(4.dp))
             }
         }
     }
