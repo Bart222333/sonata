@@ -77,19 +77,19 @@ struct HomeView: View {
                                         HStack(spacing: 6) {
                                             Image(systemName: "shuffle")
                                                 .font(.system(size: 14, weight: .semibold))
-                                                .foregroundStyle(p.onPrimaryContainer)
+                                                .foregroundStyle(p.primary)
                                             Text("随机漫游")
                                                 .font(.system(size: 15, weight: .semibold))
-                                                .foregroundStyle(p.onPrimaryContainer)
+                                                .foregroundStyle(p.textPrimary)
                                         }
                                         Text("原音直出 · 立即播放")
                                             .font(.system(size: 12))
-                                            .foregroundStyle(p.onPrimaryContainer.opacity(0.8))
+                                            .foregroundStyle(p.textSecondary)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, 16)
                                     .padding(.vertical, 14)
-                                    .background(p.primaryContainer, in: RoundedRectangle(cornerRadius: 22))
+                                    .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                                 }
                                 .buttonStyle(.plain)
 
@@ -114,7 +114,7 @@ struct HomeView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, 16)
                                     .padding(.vertical, 14)
-                                    .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 22))
+                                    .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -333,10 +333,10 @@ struct LibraryView: View {
         } label: {
             Text(title)
                 .font(.system(size: 13.5, weight: selected ? .semibold : .medium))
-                .foregroundStyle(selected ? p.onSecondaryContainer : p.textSecondary)
+                .foregroundStyle(selected ? p.onPrimary : p.textSecondary)
                 .padding(.horizontal, 13)
                 .padding(.vertical, 7)
-                .background(selected ? p.secondaryContainer : p.surfaceLow, in: Capsule())
+                .background(selected ? p.primary : p.surfaceLow, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -359,10 +359,10 @@ struct LibraryView: View {
                             Text("新建歌单")
                                 .font(.system(size: 12.5, weight: .medium))
                         }
-                        .foregroundStyle(p.onPrimaryContainer)
+                        .foregroundStyle(p.onPrimary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(p.primaryContainer, in: Capsule())
+                        .background(p.primary, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -394,7 +394,7 @@ struct LibraryView: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
-                        .background(p.surfaceLow, in: RoundedRectangle(cornerRadius: 16))
+                        .background(p.surfaceLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 3)
                     }
@@ -571,10 +571,10 @@ struct AlbumDetailView: View {
                                         if let badge = songs.compactMap(\.audioBadge).first {
                                             Text(badge)
                                                 .font(.system(size: 10, weight: .semibold))
-                                                .foregroundStyle(p.onPrimaryContainer)
+                                                .foregroundStyle(p.primary)
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 2)
-                                                .background(p.primaryContainer, in: RoundedRectangle(cornerRadius: 6))
+                                                .background(p.primary.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                                         }
                                     }
                                 }
@@ -601,8 +601,8 @@ struct AlbumDetailView: View {
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 10)
                                 }
-                                .background(p.secondaryContainer, in: Capsule())
-                                .foregroundStyle(p.onSecondaryContainer)
+                                .background(p.surfaceHigh, in: Capsule())
+                                .foregroundStyle(p.textPrimary)
                             }
                         }
                         .padding(16)
@@ -683,8 +683,8 @@ struct ArtistDetailView: View {
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 10)
                                 }
-                                .background(p.secondaryContainer, in: Capsule())
-                                .foregroundStyle(p.onSecondaryContainer)
+                                .background(p.surfaceHigh, in: Capsule())
+                                .foregroundStyle(p.textPrimary)
                             }
 
                             HStack(spacing: 10) {
@@ -727,10 +727,10 @@ struct ArtistDetailView: View {
         } label: {
             Text(title)
                 .font(.system(size: 13, weight: selected ? .semibold : .medium))
-                .foregroundStyle(selected ? p.onSecondaryContainer : p.textSecondary)
+                .foregroundStyle(selected ? p.onPrimary : p.textSecondary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
-                .background(selected ? p.secondaryContainer : p.surfaceLow, in: Capsule())
+                .background(selected ? p.primary : p.surfaceLow, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -814,8 +814,8 @@ struct FolderDetailView: View {
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 10)
                                     }
-                                    .background(p.secondaryContainer, in: Capsule())
-                                    .foregroundStyle(p.onSecondaryContainer)
+                                    .background(p.surfaceHigh, in: Capsule())
+                                    .foregroundStyle(p.textPrimary)
                                 }
                             }
                         }
@@ -837,7 +837,7 @@ struct FolderDetailView: View {
                                 }
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 13)
-                                .background(p.surfaceLow, in: RoundedRectangle(cornerRadius: 16))
+                                .background(p.surfaceLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 3)
                             }
@@ -920,8 +920,8 @@ struct PlaylistDetailView: View {
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 10)
                                     }
-                                    .background(p.secondaryContainer, in: Capsule())
-                                    .foregroundStyle(p.onSecondaryContainer)
+                                    .background(p.surfaceHigh, in: Capsule())
+                                    .foregroundStyle(p.textPrimary)
                                 }
                             }
                         }

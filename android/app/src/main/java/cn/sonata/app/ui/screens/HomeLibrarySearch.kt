@@ -162,7 +162,7 @@ fun HomeScreen(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // 随机漫游（M3 primaryContainer 饱满着色）
+                    // 随机漫游（FlClash 中性表面 + 主色图标）
                     Surface(
                         onClick = {
                             if (client == null) return@Surface
@@ -175,14 +175,14 @@ fun HomeScreen(
                             }
                         },
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     Icons.Filled.Shuffle, null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
@@ -190,14 +190,14 @@ fun HomeScreen(
                                     "随机漫游",
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 "原音直出 · 立即播放",
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -213,7 +213,7 @@ fun HomeScreen(
                             }
                         },
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -675,7 +675,7 @@ private fun LibraryTabItem(label: String, selected: Boolean, onClick: () -> Unit
             label,
             fontSize = 13.5.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
         )
     }
@@ -808,7 +808,7 @@ fun SongRow(
 
     Surface(
         onClick = onClick,
-        color = if (isCurrent) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+        color = if (isCurrent) MaterialTheme.colorScheme.surfaceContainerHigh
         else MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
@@ -871,7 +871,7 @@ fun SongRow(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.3.sp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }

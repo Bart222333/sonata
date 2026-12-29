@@ -24,7 +24,7 @@ struct CoverImage: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 }
 
@@ -110,7 +110,7 @@ struct HiFiAlbumRowView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(p.surfaceLow, in: RoundedRectangle(cornerRadius: 16))
+        .background(p.surfaceLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding(.horizontal, 14)
         .padding(.vertical, 3)
     }
@@ -140,7 +140,7 @@ struct ArtistRowView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
-        .background(p.surfaceLow, in: RoundedRectangle(cornerRadius: 16))
+        .background(p.surfaceLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding(.horizontal, 14)
         .padding(.vertical, 3)
     }
@@ -195,10 +195,10 @@ struct SongRowView: View {
                 if let badge = song.audioBadge {
                     Text(badge)
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(p.onPrimaryContainer)
+                        .foregroundStyle(p.primary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(p.primaryContainer.opacity(0.75), in: RoundedRectangle(cornerRadius: 6))
+                        .background(p.primary.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
                 if let duration = song.duration {
                     Text(Self.formatDuration(duration))
@@ -209,8 +209,8 @@ struct SongRowView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
             .background(
-                (isCurrent ? p.secondaryContainer.opacity(0.7) : p.surfaceLow),
-                in: RoundedRectangle(cornerRadius: 16)
+                (isCurrent ? p.surfaceHigh : p.surfaceLow),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
             .padding(.horizontal, 14)
             .padding(.vertical, 3)
@@ -269,10 +269,10 @@ struct ThemeSettingsSheet: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(mode.displayName)
                                         .font(.system(size: 15, weight: .semibold))
-                                        .foregroundStyle(selected ? p.onSecondaryContainer : p.textPrimary)
+                                        .foregroundStyle(p.textPrimary)
                                     Text(mode.subtitle)
                                         .font(.system(size: 12))
-                                        .foregroundStyle(selected ? p.onSecondaryContainer.opacity(0.8) : p.textSecondary)
+                                        .foregroundStyle(p.textSecondary)
                                 }
                                 Spacer()
                                 if selected {
@@ -284,11 +284,11 @@ struct ThemeSettingsSheet: View {
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
                             .background(
-                                selected ? p.secondaryContainer : p.surfaceHigh,
-                                in: RoundedRectangle(cornerRadius: 18)
+                                p.surfaceHigh,
+                                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
                             )
                             .overlay(
-                                RoundedRectangle(cornerRadius: 18)
+                                RoundedRectangle(cornerRadius: 20, style: .continuous)
                                     .stroke(selected ? p.primary : Color.clear, lineWidth: 1.5)
                             )
                         }
@@ -311,7 +311,7 @@ struct ThemeSettingsSheet: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
-                        .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 18))
+                        .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
                         Button {
                             dismiss()
@@ -355,8 +355,8 @@ struct ThemeSettingsSheet: View {
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 7)
                                 }
-                                .background(p.primaryContainer, in: Capsule())
-                                .foregroundStyle(p.onPrimaryContainer)
+                                .background(p.primary, in: Capsule())
+                                .foregroundStyle(p.primary)
                                 .buttonStyle(.plain)
                             }
                         }
@@ -378,7 +378,7 @@ struct ThemeSettingsSheet: View {
                         }
                     }
                     .padding(14)
-                    .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 18))
+                    .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
                 .padding(20)
             }
@@ -495,7 +495,7 @@ struct ServerSetupView: View {
                             }
                         }
                         .padding(16)
-                        .background(Color.sonataSurface, in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color.sonataSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .padding(.vertical, 4)
@@ -509,7 +509,7 @@ struct ServerSetupView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
                 }
-                .background(Color.sonataAccent, in: RoundedRectangle(cornerRadius: 12))
+                .background(Color.sonataAccent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .foregroundStyle(.black)
                 .padding(.top, 16)
 

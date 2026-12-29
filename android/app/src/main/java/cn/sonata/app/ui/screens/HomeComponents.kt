@@ -68,11 +68,11 @@ fun FeaturedAlbumCarousel(albums: List<Album>, onAlbumClick: (String) -> Unit) {
 
 @Composable
 private fun FeaturedAlbumCard(album: Album, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(20.dp)
     Surface(
         shape = shape,
         tonalElevation = 2.dp,
-        modifier = Modifier.fillMaxSize().shadow(6.dp, shape).clickable(onClick = onClick)
+        modifier = Modifier.fillMaxSize().clip(shape).clickable(onClick = onClick)
     ) {
         Box {
             CoverArt(

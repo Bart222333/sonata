@@ -163,7 +163,7 @@ fun MiniPlayer(onExpand: () -> Unit) {
                     }
                     Surface(
                         onClick = { PlayerCoordinator.togglePlayPause() },
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(50),
                         modifier = Modifier.size(36.dp)
                     ) {
@@ -171,7 +171,7 @@ fun MiniPlayer(onExpand: () -> Unit) {
                             Icon(
                                 if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                                 contentDescription = if (state.isPlaying) "暂停" else "播放",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -195,7 +195,7 @@ fun MiniPlayer(onExpand: () -> Unit) {
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                         .height(2.5.dp)
-                        .clip(RoundedCornerShape(2.dp)),
+                        .clip(RoundedCornerShape(4.dp)),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     strokeCap = androidx.compose.ui.graphics.StrokeCap.Round

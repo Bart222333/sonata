@@ -79,9 +79,8 @@ fun ServerSettingsSheet(
                     val selected = mode == currentTheme
                     Surface(
                         onClick = { ThemeStore.setMode(context, mode) },
-                        color = if (selected) MaterialTheme.colorScheme.secondaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = RoundedCornerShape(20.dp),
                         border = if (selected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -160,7 +159,7 @@ fun ServerSettingsSheet(
                     },
                     color = if (isActive) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                     else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                 ) {
                     Row(
@@ -277,7 +276,7 @@ private fun AppUpdateCard() {
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

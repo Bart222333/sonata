@@ -61,7 +61,7 @@ struct PlaceholderCover: View {
             character(ink: p.3, accent: p.2)
                 .padding(18)
         }
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 
     @ViewBuilder

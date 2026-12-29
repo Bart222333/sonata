@@ -50,9 +50,9 @@ struct MiniPlayerBar: View {
                         } label: {
                             Image(systemName: playback.state.isPlaying ? "pause.fill" : "play.fill")
                                 .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(p.onPrimaryContainer)
+                                .foregroundStyle(p.onPrimary)
                                 .frame(width: 34, height: 34)
-                                .background(p.primaryContainer, in: Circle())
+                                .background(p.primary, in: Circle())
                         }
                         .buttonStyle(.plain)
                         Button {
@@ -80,8 +80,8 @@ struct MiniPlayerBar: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 5)
             }
-            .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 20))
-            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .background(p.surfaceHigh, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
             .background(p.background)

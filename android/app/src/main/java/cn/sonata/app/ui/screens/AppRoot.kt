@@ -232,7 +232,7 @@ private fun CompactNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val iconTint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    val iconTint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     val labelTint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier = modifier
@@ -246,7 +246,7 @@ private fun CompactNavTab(
                 .width(56.dp)
                 .height(30.dp)
                 .clip(RoundedCornerShape(15.dp))
-                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
+                .background(if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent),
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = label, tint = iconTint, modifier = Modifier.size(20.dp))
