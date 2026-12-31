@@ -36,7 +36,7 @@ jobs:
         with:
           name: Sonata-Android-APK
           path: android/Sonata.apk
-          retention-days: 30
+          retention-days: 7
 
   build-ios:
     runs-on: macos-15-intel
@@ -67,7 +67,7 @@ jobs:
         with:
           name: Sonata-iOS-IPA
           path: ios/Sonata.ipa
-          retention-days: 30
+          retention-days: 7
 
   publish-release:
     needs: [build-android, build-ios]
